@@ -1,0 +1,38 @@
+*{
+    margin: 0%;
+    padding: 0%;
+}
+html,body{
+    height: 100%;
+    width: 100%;
+    background-color: black;
+}
+.container{
+padding: 5px;
+    display: flex;
+    gap: 5px;
+    background-color: orange;
+    
+}
+.box1{
+     height: 380px;
+    width: 202px;
+    border: 2px black solid;
+    background-color: white;
+   
+}
+.box2{
+     height: 300px;
+    width: 202px;
+    display: flex;
+    flex-direction: column;
+    background-color: white;
+    gap: 5px;
+    margin: 5px;
+   
+}
+.child{
+    height: 145px;
+    width: 200px;
+    border: 2px black solid;
+}

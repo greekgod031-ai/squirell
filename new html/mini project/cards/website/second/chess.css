@@ -1,0 +1,35 @@
+*{
+    margin: 0%;
+    padding: 0%;
+     box-sizing: border-box;
+}
+html,body{
+    height: 100%;
+    width: 100%;
+    background-color: black;
+}
+.container{
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr  ;
+    grid-template-rows: 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr ;
+    background-color: white;
+    height: 640px;
+    width: 640px;
+   justify-content: center;
+   justify-content: center;
+   margin-left: 380px;
+   margin-top: 10px;
+   
+    
+}
+.box{
+    height: 80px;
+    width: 80px;
+    border: 1px solid black;
+}
+.box1{
+    height: 80px;
+    width: 80px;
+    border: 1px solid black;
+    background-color: brown;
+}

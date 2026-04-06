@@ -1,0 +1,158 @@
+*{
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: gilroy;
+    color: white;
+}
+html,body{
+    height: 100%;
+    width: 100%;
+    background-color: #111;
+}
+ nav{
+  position: fixed;
+  background-color: #111;
+  display: flex;
+  align-items: flex-start;
+  width: 100%;
+  padding: 2vw 7vw;
+  justify-content: space-between;
+ }
+
+
+
+ nav:hover #nav-bottom{
+  height: 100%;
+  bottom: -100%;
+ }
+
+
+ #nav-bottom{
+  /* color: red; */
+  background-color: #111;
+  height: 0%;
+  width: 80%;
+   transition: all ease 0.65s;
+  position: absolute;
+  bottom: 0%;
+  border-bottom: 1px solid #dadada;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 3.75vw;
+  
+ 
+ }
+ .botton-div h5{
+  /* background-color: red; */
+  margin-bottom: 0.05vw;
+  color: #111;
+ }
+ .botton-div h5 span{
+      font-weight: 1000;
+      font-size: 0.74vw;
+      opacity: 0;
+ }
+
+ #part2{
+  display: flex;
+   gap: 30px;
+   cursor: pointer;
+   align-items: flex-start;
+   padding: 1vh 0;
+   
+ }
+ #part2 h5{
+  color: lightblue;
+ }
+ #part2 h5 span{
+  font-size: 0.80vw;
+  font-weight: 900;
+  display: inline-block;
+ }
+ #medi{
+  color: black;
+  padding: 10px 20px;
+  font-size: 16px;
+  font-family: poppins,sans-serif;
+  border-radius: 25px;
+  border: 1px solid black;
+  font-size: large;
+  background-color: steelblue;
+  transition: all 0.3s ease;
+  cursor: pointer;
+ }
+ #medi:hover{
+  background-color: silver;
+  transform: scale(1.1)
+  translateY(-3px);
+  box-shadow: 0 0 10px silver,
+              0 0 20px silver,
+              0 0 40px silver;
+ }
+#page1{
+    height: 100vh;
+    width: 100%;
+    background-color: #111;
+     display: flex;
+     flex-direction: column;
+     align-items: center;
+     justify-content: center;
+     /* margin-top: 50px; */
+}
+
+
+
+  #page1 h1{
+     font-size: 8.5vw;
+     text-transform: uppercase;
+     font-weight: 900;
+       line-height: 8.5vw;
+       margin-top: 30px;
+}
+  #page1 p{
+    text-align: center;
+    margin-top: 3vh;
+     margin-top: 30px;
+  }
+  #boxes{
+    display: flex;
+    text-align: center;
+    justify-content: center;
+    margin-top: 10vh;
+    gap: 15px;
+     margin-top: 30px;
+  }
+  #boxes h4{
+    font-weight: 400;
+    font-size: 1vw;
+    /* text-transform: lowercase; */
+    padding: 5px 10px;
+    border: 1px solid white;
+    cursor: pointer;
+    border-radius: 25px;
+    transition: all 0.3s ease;
+     margin-top: 30px;
+    
+  }
+  
+  
+ #boxes h4:hover {
+    color: #00ffff;
+    border: 1px solid #00ffff;
+    box-shadow: 0 0 10px #00ffff,
+                0 0 20px #00ffff,
+                0 0 40px #00ffff;
+    transform: scale(1.15);
+}
+
+#page2{
+    height: 100vh;
+    width: 100%;
+     background-color: #111;
+      margin-top: 30px;
+}
+#part2 h4:hover{
+  color: grey;
+}

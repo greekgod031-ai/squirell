@@ -1,0 +1,282 @@
+*{
+    margin: 0%;
+    padding: 0%;
+}
+html,body{
+    height: 100%;
+    width: 100%;
+}
+#main{
+    height: 100%;
+  
+  width: 100%;
+}
+#header{
+    height: 13%;
+    width: 100%;
+    position: fixed;
+    display: flex;
+    align-items: center;
+    top: 0%;
+    justify-content: space-around;
+    background-color: white;
+}
+#logo{
+    height: 70%;
+    width: 70px;
+    margin-left: 10px;
+    object-fit: cover;
+}
+#logo img{
+    height: 100%;
+    width: 100%;
+    margin-left: 2px;
+  
+   
+}
+.text{
+    margin: 8px;
+    margin-left: 30px;
+    font-family: 'Gill Sans', 'Gill Sans MT', Calibri, 'Trebuchet MS', sans-serif;
+}
+.text:hover{
+    color: rgb(9, 9, 230);
+  }
+    #contactdetails{
+    margin-left: 50px;
+    font-weight: lighter;
+   
+
+    }
+#fakeheader{
+    height: 13%;
+    width: 100%;
+    
+    
+}
+.icon{
+    margin-left: 30px;
+    font-weight: bolder;
+    display: flex;
+    padding: 10px;
+}
+.icon:hover{
+      background-color: rgb(186, 226, 239);
+    
+    border-radius: 50%;
+   }
+  
+   #contactdetails{
+    text-align: center;
+   }
+   #contactdetails:hover{
+    font-weight: bold;
+   }
+
+
+#login{
+    margin-left: 50px;
+    padding: 10px;
+}
+#login:hover{
+    border-radius: 50px;
+    background-color: rgb(173, 216, 230);
+}
+#try{
+    margin-left: 50px;
+    background-color: green;
+    padding: 10px 20px;
+    margin-right: 10px;
+    font-weight: bold;
+    color: white;
+    border-radius: 10px;
+}
+#try:hover{
+    background-color: brown;
+    color: red;
+}
+
+#page1{
+    height: 87%;
+    width: 100%;
+    background-color: white;
+}
+#strip{
+    width: 100%;
+    height: 8%;
+    background-color: rgb(3, 3, 112);
+    display: flex;
+    text-align: center;
+    justify-content: center;
+    color: white;
+    border-radius: 15px;
+    
+   
+    align-items: center;
+   
+    
+}
+#Read:hover{
+  font-weight: bold;
+}
+#content{
+    width: 100%;
+    height: 76%;
+    background-color: white;
+    display: flex;
+    justify-content: space-around;
+    justify-content: center;
+    align-items: center;
+}
+#box1{
+    height: 92%;
+    width: 48%;
+    background-color: white;
+}
+#box h1{
+    font-family: 600;
+    color: black;
+    
+}
+#box2{
+    height: 85%;
+    width: 45%;
+    background-color:rgb(157, 211, 228);
+    border: 1px solid black;
+    border-radius: 10px;
+    margin-left: 20px;
+}
+  #quote{
+    height: 16%;
+    width: 100%;
+    background-color: rgb(242, 177, 63);
+    color: black;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 20px;
+   
+  }
+  #heading h1{
+    font-weight: 600;
+  }
+  #btns{
+    display: flex;
+    margin-top: 150px;
+    margin-left: 7px;
+    
+    
+  }
+  #btn1{
+    padding: 10px 20px;
+    color: white;
+    font-weight: 500;
+    background-color: green;
+    border: none;
+    border-radius: 10px;
+     transition: all 0.3s ease;
+     opacity:0.7;
+     
+  }
+  #btn1:hover{
+     transform: scale(1.001);
+   box-shadow: 0px 5px 15px;
+   background-color: rgb(2, 154, 2);
+   padding: 10px 20px;
+   border-radius: 10px;
+   margin-left: 5px;
+   border: 1px solid black;
+   
+  }
+  #btn2{
+    padding: 10px 20px;
+    color: rgb(71, 4, 240);
+    background-color: bisque;
+    border: 1px solid goldenrod;border-radius: 10px;
+    transition: all 0.3s ease;
+    margin-left: 15px;
+    
+  }  
+   #btn2:hover{
+    padding: 10px 20px;
+   color: black;
+   padding: 10px 20px;
+   border-radius: 10px;
+   background-color: rgb(240, 189, 4);
+   z-index: 100px;
+   transform: scale(1.1);
+   box-shadow: 0px 5px 15px;
+   border: 1px solid black;
+   
+   
+  }  
+
+#page2{
+    height: 100%;
+    width: 100%;
+    background-color: white;
+    display: flex;
+    text-align: center;
+    justify-items: center;
+    align-items: center;
+    justify-content: center;
+    margin: 5px;
+    justify-content: space-around;
+}
+#box11{
+    background-color: white;
+    height: 50%;
+    width: 15%;
+    border: 1px solid black;
+    border-radius: 10px;
+}
+  #box11 img{
+    object-fit: cover;
+    height: 100%;
+    width: 100%;
+    border-radius: 10px solid black;
+  }
+#box22{
+    background-color: white;
+    height: 50%;
+    width: 15%;
+    border: 1px solid black;
+    border-radius: 10px;
+}
+#box33{
+    background-color: white;
+    height: 50%;
+    width: 15%;
+    border: 1px solid black;
+    border-radius: 10px;
+}
+#box44{
+    background-color: white;
+    height: 50%;
+    width: 15%;
+    border: 1px solid black;
+    border-radius: 10px;
+}
+#tag{
+    justify-content: center;
+    text-align: center;
+    align-items: center;
+    background-color: rgb(5, 180, 238);
+    margin-bottom: 10px;
+    width: 15%;
+    margin-left: 42%;
+    padding: 10px 20px;
+    border-radius: 10px;
+    margin-top: 30px;
+    transition: all 0.3s ease;
+}
+#tag:hover{
+    transform: scale(1.1);
+    z-index: 100px;
+    box-shadow: 0px 5px 15px;
+    background-color: blue;
+    color: wheat;
+    position: fixed;
+
+}
+

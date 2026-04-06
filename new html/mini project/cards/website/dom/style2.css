@@ -1,0 +1,128 @@
+*{
+    margin: 0%;
+    padding: 0%;
+}
+body{
+    height: 100%;
+    width: 100%;
+    background-color: black;
+}
+.box{
+    align-items: center;
+    justify-content: center;
+    justify-items: center;
+    /* margin-top: 50%; */
+    margin-top: 15px;
+}
+#box1{
+    /* margin-top: 50%; */
+    height: 700px;
+    width: 1200px;
+    color: white;
+    border: solid 1px white;
+    border-radius: 5px;
+    margin-bottom: 30px;
+}
+#box2{
+    height: 600px;
+    width: 1100px;
+    color: white;
+    border: solid 1px white;
+    border-radius: 5px;
+    align-items: center;
+    justify-content: center;
+    align-items: center;
+    margin-left: 45px;
+    margin-top: 45px;
+    
+}
+#container{
+    display: flex;
+    gap: 10px;
+    margin-top: 30px;
+    margin-left: 30px;
+   
+}
+#container2{
+    display: flex;
+    gap: 10px;
+    margin-top: 30px;
+    margin-left: 30px;
+   
+}
+ #main1{
+    height: 225px;
+    width: 165px;
+      border: solid 1px white;
+    border-radius: 5px;
+  
+ }
+ #main2{
+height: 225px;
+    width: 165px;
+    border: solid 1px white;
+    border-radius: 5px;
+ }
+ #main3{
+height: 225px;
+    width: 165px;
+    border: solid 1px white;
+    border-radius: 5px;
+ }
+ #main4{
+    height: 225px;
+    width: 165px;
+      border: solid 1px white;
+    border-radius: 5px;
+  
+ }
+ #main5{
+height: 225px;
+    width: 165px;
+    border: solid 1px white;
+    border-radius: 5px;
+ }
+ #main6{
+height: 225px;
+    width: 165px;
+    border: solid 1px white;
+    border-radius: 5px;
+ }
+  #main11{
+    height: 225px;
+    width: 165px;
+      border: solid 1px white;
+    border-radius: 5px;
+  
+ }
+ #main21{
+height: 225px;
+    width: 165px;
+    border: solid 1px white;
+    border-radius: 5px;
+ }
+ #main31{
+height: 225px;
+    width: 165px;
+    border: solid 1px white;
+    border-radius: 5px;
+ }
+ #main41{
+    height: 225px;
+    width: 165px;
+      border: solid 1px white;
+    border-radius: 5px;
+  
+ }
+ #main51{
+height: 225px;
+    width: 165px;
+    border: solid 1px white;
+    border-radius: 5px;
+ }
+ #main61{
+height: 225px;
+    width: 165px;
+    border: solid 1px white;
+    border-radius: 5px;
+ }
