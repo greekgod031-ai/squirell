@@ -47,7 +47,7 @@ export const EXTRA_TWO_WHEELERS = [
     seating_capacity: '2 Seater',
     city: 'Bhopal',
     state: 'Madhya Pradesh',
-    image_url: 'https://imgd.aeplcdn.com/664x374/n/cw/ec/180299/jupiter-110-right-front-three-quarter-3.jpeg',
+    image_url: 'https://res.cloudinary.com/rtgqlxoa/image/upload/v1796715153/tvs-jupiter-drum-obd-2b1781094785153.webp',
     variants: [
       { name: 'Drum (Base Trim)', price: '₹74,500', features: 'External Fuel Fill, Analogue Speedo, Metal Body Frame' },
       { name: 'Drum Alloy (Mid Trim)', price: '₹80,200', features: 'Alloy Wheels, Tubeless Tyres, All-in-One Lock' },
@@ -77,7 +77,7 @@ export const EXTRA_TWO_WHEELERS = [
     seating_capacity: '2 Seater',
     city: 'Bhopal',
     state: 'Madhya Pradesh',
-    image_url: 'https://imgd.aeplcdn.com/664x374/n/cw/ec/124013/access-125-right-front-three-quarter-15.jpeg',
+    image_url: 'https://res.cloudinary.com/rtgqlxoa/image/upload/v1796733952/suzuki-access-125-standard1782208080044.webp',
     variants: [
       { name: 'Standard Drum Cast', price: '₹81,200', features: 'Drum Brakes, Retro Headlamp, Front Pocket with Hook' },
       { name: 'Special Edition Disc', price: '₹87,600', features: 'Front Disc Brake, Chrome Mirrors, Leatherette Seat' },
@@ -107,7 +107,7 @@ export const EXTRA_TWO_WHEELERS = [
     seating_capacity: '2 Seater',
     city: 'Bhopal',
     state: 'Madhya Pradesh',
-    image_url: 'https://imgd.aeplcdn.com/664x374/n/cw/ec/49653/ntorq-125-right-front-three-quarter-11.jpeg',
+    image_url: 'https://res.cloudinary.com/rtgqlxoa/image/upload/v1796734023/--disc1782726020880.webp',
     variants: [
       { name: 'Drum Standard', price: '₹87,800', features: 'Street Stealth Styling, Digital Console, Gaming Cockpit' },
       { name: 'Race Edition', price: '₹96,400', features: 'Signature LED DRL, Checkered Flag Graphics, Hazard Lamp' },
