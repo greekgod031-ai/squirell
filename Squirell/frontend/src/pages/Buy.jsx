@@ -35,8 +35,8 @@ export default function Buy() {
   useEffect(() => {
     setLoading(true);
     axios
-      .get('http://127.0.0.1:8000/api/vehicles/?page_size=150')
-      .catch(() => axios.get('http://127.0.0.1:8000/api/vehicles/'))
+      .get('https://squirell-oucd.onrender.com/api/vehicles/?page_size=150')
+      .catch(() => axios.get('https://squirell-oucd.onrender.com/api/vehicles/'))
       .then((res) => {
         const data = Array.isArray(res.data) ? res.data : res.data.results || [];
         setVehicles(data);

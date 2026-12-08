@@ -29,7 +29,7 @@ export default function VehicleDetail() {
   useEffect(() => {
     setLoading(true);
     axios
-      .get(`http://127.0.0.1:8000/api/vehicles/${id}/`)
+      .get(`https://squirell-oucd.onrender.com/api/vehicles/${id}/`)
       .then((res) => {
         setVehicle(res.data);
         const mainImg = res.data.image_url || res.data.image || '';
@@ -185,7 +185,6 @@ export default function VehicleDetail() {
 
   return (
     <div className="min-h-screen bg-[#f8fafc] text-gray-800 font-sans pb-20">
-      {/* Expanded to 1520px to match wide navbar */}
       <main className="max-w-[1520px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-10">
         
         {/* Navigation */}
@@ -197,7 +196,7 @@ export default function VehicleDetail() {
           <span>Back to Showroom</span>
         </button>
 
-        {/* HERO SECTION: Balanced 7:5 Ratio with Sticky Right Column */}
+        {/* HERO SECTION */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           
           {/* LEFT COLUMN: Large High-Res Car Stage */}
@@ -229,7 +228,7 @@ export default function VehicleDetail() {
               </div>
             </div>
 
-            {/* KEY SPECIFICATIONS GRID (Left side to balance height) */}
+            {/* KEY SPECIFICATIONS GRID */}
             <div className="bg-white rounded-3xl border border-gray-100 p-6 sm:p-7 shadow-xs space-y-4">
               <h2 className="text-lg font-black text-gray-900 tracking-tight">Key Specifications</h2>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
@@ -253,7 +252,7 @@ export default function VehicleDetail() {
             </div>
           </div>
 
-          {/* RIGHT COLUMN: Full-width sticky pricing & details */}
+          {/* RIGHT COLUMN */}
           <div className="lg:col-span-5 xl:col-span-5 space-y-6 lg:sticky lg:top-6">
             <div className="bg-white rounded-3xl border border-gray-100 p-6 sm:p-7 shadow-xs space-y-5">
               <div>
@@ -314,7 +313,7 @@ export default function VehicleDetail() {
                 </div>
               </div>
 
-              {/* 2. AVAILABLE COLOURS (CLEAN SHADE PILLS) */}
+              {/* 2. AVAILABLE COLOURS */}
               <div className="bg-gray-50/80 border border-gray-200/80 rounded-2xl p-4 space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-gray-900 flex items-center gap-1.5">
@@ -412,7 +411,7 @@ export default function VehicleDetail() {
           </div>
         </div>
 
-        {/* EMI CALCULATOR (Full Width Planner) */}
+        {/* EMI CALCULATOR */}
         <section className="bg-white rounded-3xl border border-gray-100 p-6 sm:p-8 shadow-xs space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-gray-100 pb-4">
             <div>

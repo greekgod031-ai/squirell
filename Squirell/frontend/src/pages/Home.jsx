@@ -33,7 +33,7 @@ export default function Home() {
   useEffect(() => {
     setLoading(true);
     axios
-      .get('http://127.0.0.1:8000/api/vehicles/')
+      .get('https://squirell-oucd.onrender.com/api/vehicles/')
       .then((res) => {
         const data = Array.isArray(res.data) ? res.data : res.data.results || [];
         setVehicles(data);
