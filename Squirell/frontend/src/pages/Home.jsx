@@ -125,10 +125,10 @@ export default function Home() {
       <section className="bg-white border-b border-gray-100 py-10 px-4 sm:px-6 lg:px-8">
         <div className="max-w-4xl mx-auto text-center space-y-4">
           <h1 className="text-3xl sm:text-4xl font-extrabold text-gray-900 tracking-tight">
-            Find the Right Vehicle in <span className="text-orange-600">Bhopal</span>
+            Find the Right Vehicle at the <span className="text-orange-600">Best Price</span>
           </h1>
           <p className="text-xs sm:text-sm text-gray-500">
-            Compare ex-showroom prices, verified specs, and book free test drives
+            Compare ex-showroom prices, verified specs, and book free test drives across top dealerships
           </p>
 
           <div className="relative max-w-2xl mx-auto mt-4">
