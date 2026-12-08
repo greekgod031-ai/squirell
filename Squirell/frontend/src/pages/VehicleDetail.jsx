@@ -9,7 +9,8 @@ import {
   Camera,
   Sparkles,
   ShieldCheck,
-  Layers
+  Layers,
+  Info
 } from 'lucide-react';
 import { EXTRA_TWO_WHEELERS } from '../data/extraTwoWheelers';
 
@@ -335,8 +336,8 @@ export default function VehicleDetail() {
                 </p>
               </div>
 
-              {/* Price Details */}
-              <div className="border-t border-b border-gray-100 py-3 space-y-1">
+              {/* Price Details with Location Disclaimer */}
+              <div className="border-t border-b border-gray-100 py-3 space-y-1.5">
                 <div className="flex items-center justify-between text-xs text-gray-400 font-medium">
                   <span>Ex-Showroom Price</span>
                   <span className="text-gray-600 font-semibold">{selectedVariant?.name || 'Base Trim'}</span>
@@ -344,9 +345,13 @@ export default function VehicleDetail() {
                 <div className="text-2xl font-black text-gray-900">
                   {formatCurrency(activeBasePrice)}*
                 </div>
+                <div className="flex items-center gap-1 text-[11px] text-amber-700 bg-amber-50/80 px-2.5 py-1 rounded-lg border border-amber-200/60 font-medium">
+                  <Info className="w-3.5 h-3.5 shrink-0 text-amber-600" />
+                  <span>*Price may vary as per location, dealership, and state taxes.</span>
+                </div>
               </div>
 
-              {/* On-Road Summary */}
+              {/* On-Road Summary with Location Note */}
               <div className="bg-gray-50/80 rounded-2xl p-4 space-y-3 text-xs">
                 <div className="font-bold text-gray-900 text-sm flex items-center justify-between">
                   <span>On-Road Price Breakdown</span>
@@ -376,11 +381,14 @@ export default function VehicleDetail() {
                   )}
                 </div>
 
-                <div className="pt-3 border-t border-gray-200 flex items-center justify-between">
+                <div className="pt-3 border-t border-gray-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
                     <span className="text-[10px] text-gray-400 block font-medium">Estimated On-Road</span>
                     <span className="text-lg font-black text-orange-600">
                       {formatCurrency(totalOnRoad)}*
+                    </span>
+                    <span className="text-[10px] text-gray-400 block font-normal">
+                      (Final on-road price may vary by location & RTO district)
                     </span>
                   </div>
                   <button
