@@ -11,6 +11,7 @@ import {
   ShieldCheck,
   Layers
 } from 'lucide-react';
+import { EXTRA_TWO_WHEELERS } from '../data/extraTwoWheelers';
 
 export default function VehicleDetail() {
   const { id } = useParams();
@@ -28,6 +29,25 @@ export default function VehicleDetail() {
 
   useEffect(() => {
     setLoading(true);
+
+    // 1. Check local extra two wheelers first (Activa, Jupiter, etc.)
+    const localVehicle = EXTRA_TWO_WHEELERS.find(
+      (v) => String(v.id).toLowerCase() === String(id).toLowerCase()
+    );
+
+    if (localVehicle) {
+      setVehicle(localVehicle);
+      setSelectedImage(localVehicle.image_url || '');
+      if (localVehicle.variants && localVehicle.variants.length > 0) {
+        setSelectedVariant(localVehicle.variants[0]);
+      }
+      const price = Number(localVehicle.price || 0);
+      setDownPayment(Math.round(price * 0.2));
+      setLoading(false);
+      return;
+    }
+
+    // 2. Fetch from Render backend for database vehicles
     axios
       .get(`https://squirell-oucd.onrender.com/api/vehicles/${id}/`)
       .then((res) => {
@@ -45,11 +65,11 @@ export default function VehicleDetail() {
       })
       .catch((err) => {
         console.error('Error fetching vehicle details:', err);
+        setVehicle(null);
         setLoading(false);
       });
   }, [id]);
 
-  // Price Parser for Trims
   const parsePrice = (priceStr, fallback) => {
     if (!priceStr) return fallback;
     if (typeof priceStr === 'number') return priceStr;
@@ -75,60 +95,9 @@ export default function VehicleDetail() {
     }
   }, [activeBasePrice]);
 
-  // Model-wise Available Factory Colours
   const availableColors = useMemo(() => {
     if (!vehicle) return [];
     if (vehicle.colors && vehicle.colors.length > 0) return vehicle.colors;
-
-    const title = (vehicle.title || '').toLowerCase();
-    const brand = (vehicle.brand || '').toLowerCase();
-
-    if (title.includes('3xo')) {
-      return [
-        { name: 'Red Rage', hex: '#DC2626' },
-        { name: 'Everest White', hex: '#F8FAFC' },
-        { name: 'Stealth Black', hex: '#111827' },
-        { name: 'Deep Forest', hex: '#1E392A' },
-        { name: 'Dune Beige', hex: '#D4C5A9' }
-      ];
-    } else if (title.includes('scorpio')) {
-      return [
-        { name: 'Deep Forest Green', hex: '#1E392A' },
-        { name: 'Everest White', hex: '#F8FAFC' },
-        { name: 'Napoli Black', hex: '#111827' },
-        { name: 'Red Rage', hex: '#DC2626' },
-        { name: 'Dazzling Silver', hex: '#D1D5DB' }
-      ];
-    } else if (title.includes('thar')) {
-      return [
-        { name: 'Stealth Black', hex: '#111827' },
-        { name: 'Everest White', hex: '#F8FAFC' },
-        { name: 'Tango Red', hex: '#DC2626' },
-        { name: 'Battleship Grey', hex: '#64748B' }
-      ];
-    } else if (title.includes('swift')) {
-      return [
-        { name: 'Luster Blue', hex: '#1D4ED8' },
-        { name: 'Pearl Arctic White', hex: '#F8FAFC' },
-        { name: 'Sizzling Red', hex: '#DC2626' },
-        { name: 'Magma Grey', hex: '#4B5563' },
-        { name: 'Splendid Silver', hex: '#D1D5DB' }
-      ];
-    } else if (title.includes('nexon')) {
-      return [
-        { name: 'Fearless Purple', hex: '#4C1D95' },
-        { name: 'Pristine White', hex: '#F8FAFC' },
-        { name: 'Daytona Grey', hex: '#4B5563' },
-        { name: 'Flame Red', hex: '#DC2626' }
-      ];
-    } else if (brand.includes('maruti')) {
-      return [
-        { name: 'Arctic White', hex: '#F8FAFC' },
-        { name: 'Magma Grey', hex: '#4B5563' },
-        { name: 'Splendid Silver', hex: '#D1D5DB' },
-        { name: 'Phoenix Red', hex: '#DC2626' }
-      ];
-    }
 
     return [
       { name: 'Pure White', hex: '#F8FAFC' },
@@ -144,21 +113,30 @@ export default function VehicleDetail() {
 
     const p = Number(vehicle.price || 0);
     return [
-      { name: 'Standard (Base Model)', price: `₹${(p / 100000).toFixed(2)} Lakh`, features: 'Dual Airbags, ABS, Power Steering, Digital Cluster' },
-      { name: 'Plus (Mid Model)', price: `₹${((p * 1.08) / 100000).toFixed(2)} Lakh`, features: 'Touchscreen, Reverse Camera, Keyless Entry, Alloys' },
-      { name: 'Pro / Luxury (Top Model)', price: `₹${((p * 1.18) / 100000).toFixed(2)} Lakh`, features: 'Sunroof, 360-degree Camera, ADAS, Wireless Charger' }
+      { name: 'Standard (Base Model)', price: `₹${(p / 100000).toFixed(2)} Lakh`, features: 'Drum Brakes, Standard Features' },
+      { name: 'Plus (Mid Model)', price: `₹${((p * 1.08) / 100000).toFixed(2)} Lakh`, features: 'Alloy Wheels, Modern Cluster' },
+      { name: 'Pro (Top Model)', price: `₹${((p * 1.15) / 100000).toFixed(2)} Lakh`, features: 'Disc Brake, Connected Bluetooth' }
     ];
   }, [vehicle]);
 
   if (loading) {
-    return <div className="min-h-screen flex items-center justify-center bg-gray-50 text-gray-500 font-semibold">Loading showroom view...</div>;
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50 text-gray-500 font-semibold">
+        Loading showroom view...
+      </div>
+    );
   }
 
   if (!vehicle) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50 space-y-4">
         <p className="text-gray-600 font-semibold">Vehicle not found.</p>
-        <button onClick={() => navigate(-1)} className="bg-orange-500 text-white px-5 py-2 rounded-xl text-sm font-bold">Go Back</button>
+        <button
+          onClick={() => navigate(-1)}
+          className="bg-orange-500 hover:bg-orange-600 text-white px-5 py-2 rounded-xl text-sm font-bold transition"
+        >
+          Go Back
+        </button>
       </div>
     );
   }
@@ -166,7 +144,7 @@ export default function VehicleDetail() {
   const isElectric = vehicle.fuel_type === 'ELECTRIC';
   const rtoTax = isElectric ? Math.round(activeBasePrice * 0.01) : Math.round(activeBasePrice * 0.08);
   const insurance = Math.round(activeBasePrice * 0.038);
-  const fastagCess = 2500;
+  const fastagCess = vehicle.vehicle_type === '2W' ? 0 : 2500;
   const totalOnRoad = activeBasePrice + rtoTax + insurance + fastagCess;
 
   const formatCurrency = (amt) => `₹${Number(amt || 0).toLocaleString('en-IN')}`;
@@ -174,20 +152,24 @@ export default function VehicleDetail() {
   const loanAmount = Math.max(0, activeBasePrice - downPayment);
   const totalMonths = tenureYears * 12;
   const monthlyRate = interestRate / 12 / 100;
-  const monthlyEmi = monthlyRate > 0 && totalMonths > 0 && loanAmount > 0
-    ? Math.round((loanAmount * monthlyRate * Math.pow(1 + monthlyRate, totalMonths)) / (Math.pow(1 + monthlyRate, totalMonths) - 1))
-    : 0;
+  const monthlyEmi =
+    monthlyRate > 0 && totalMonths > 0 && loanAmount > 0
+      ? Math.round(
+          (loanAmount * monthlyRate * Math.pow(1 + monthlyRate, totalMonths)) /
+            (Math.pow(1 + monthlyRate, totalMonths) - 1)
+        )
+      : 0;
 
   const totalPayable = monthlyEmi * totalMonths;
   const totalInterest = Math.max(0, totalPayable - loanAmount);
 
-  const cleanTitle = vehicle.title.split('#')[0].replace(/Creative|ZXi Plus|Z8L|Top M Disc|Fearless Plus/gi, '').trim();
+  const cleanTitle = vehicle.title
+    ? vehicle.title.split('#')[0].replace(/Creative|ZXi Plus|Z8L|Top M Disc|Fearless Plus/gi, '').trim()
+    : '';
 
   return (
     <div className="min-h-screen bg-[#f8fafc] text-gray-800 font-sans pb-20">
       <main className="max-w-[1520px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-10">
-        
-        {/* Navigation */}
         <button
           onClick={() => navigate(-1)}
           className="inline-flex items-center gap-2 text-xs font-bold text-gray-600 hover:text-gray-900 bg-white border border-gray-200 px-4 py-2 rounded-xl hover:bg-gray-50 transition shadow-xs"
@@ -198,8 +180,7 @@ export default function VehicleDetail() {
 
         {/* HERO SECTION */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          
-          {/* LEFT COLUMN: Large High-Res Car Stage */}
+          {/* LEFT COLUMN */}
           <div className="lg:col-span-7 xl:col-span-7 space-y-6">
             <div className="bg-white rounded-3xl border border-gray-100 p-8 flex flex-col items-center justify-between min-h-[460px] sm:min-h-[520px] shadow-xs relative overflow-hidden">
               <div className="w-full flex items-center justify-between text-xs font-bold text-gray-400">
@@ -228,25 +209,33 @@ export default function VehicleDetail() {
               </div>
             </div>
 
-            {/* KEY SPECIFICATIONS GRID */}
+            {/* KEY SPECIFICATIONS */}
             <div className="bg-white rounded-3xl border border-gray-100 p-6 sm:p-7 shadow-xs space-y-4">
               <h2 className="text-lg font-black text-gray-900 tracking-tight">Key Specifications</h2>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
                 <div className="p-3.5 rounded-2xl bg-gray-50 border border-gray-100 space-y-1">
                   <span className="text-gray-400 font-medium block">Engine / Motor</span>
-                  <span className="font-bold text-gray-900 text-sm block truncate">{vehicle.engine || 'Standard'}</span>
+                  <span className="font-bold text-gray-900 text-sm block truncate">
+                    {vehicle.engine || 'Standard'}
+                  </span>
                 </div>
                 <div className="p-3.5 rounded-2xl bg-gray-50 border border-gray-100 space-y-1">
                   <span className="text-gray-400 font-medium block">Mileage / Range</span>
-                  <span className="font-bold text-gray-900 text-sm block truncate">{vehicle.mileage || 'N/A'}</span>
+                  <span className="font-bold text-gray-900 text-sm block truncate">
+                    {vehicle.mileage || 'N/A'}
+                  </span>
                 </div>
                 <div className="p-3.5 rounded-2xl bg-gray-50 border border-gray-100 space-y-1">
                   <span className="text-gray-400 font-medium block">Transmission</span>
-                  <span className="font-bold text-gray-900 text-sm block truncate">{vehicle.transmission || 'Automatic'}</span>
+                  <span className="font-bold text-gray-900 text-sm block truncate">
+                    {vehicle.transmission || 'Manual'}
+                  </span>
                 </div>
                 <div className="p-3.5 rounded-2xl bg-gray-50 border border-gray-100 space-y-1">
                   <span className="text-gray-400 font-medium block">Seating Capacity</span>
-                  <span className="font-bold text-gray-900 text-sm block truncate">{vehicle.seating_capacity || '5 Seater'}</span>
+                  <span className="font-bold text-gray-900 text-sm block truncate">
+                    {vehicle.seating_capacity || '2 Seater'}
+                  </span>
                 </div>
               </div>
             </div>
@@ -346,7 +335,7 @@ export default function VehicleDetail() {
                 </p>
               </div>
 
-              {/* Ex-Showroom Display */}
+              {/* Price Details */}
               <div className="border-t border-b border-gray-100 py-3 space-y-1">
                 <div className="flex items-center justify-between text-xs text-gray-400 font-medium">
                   <span>Ex-Showroom Price</span>
@@ -357,7 +346,7 @@ export default function VehicleDetail() {
                 </div>
               </div>
 
-              {/* Bhopal On-Road Summary */}
+              {/* On-Road Summary */}
               <div className="bg-gray-50/80 rounded-2xl p-4 space-y-3 text-xs">
                 <div className="font-bold text-gray-900 text-sm flex items-center justify-between">
                   <span>On-Road Price Breakdown</span>
@@ -376,13 +365,15 @@ export default function VehicleDetail() {
                     <span className="font-semibold text-gray-900">{formatCurrency(rtoTax)}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span>Comprehensive Insurance (1+3 Yr)</span>
+                    <span>Comprehensive Insurance (1+4 Yr)</span>
                     <span className="font-semibold text-gray-900">{formatCurrency(insurance)}</span>
                   </div>
-                  <div className="flex justify-between">
-                    <span>FASTag & Municipal Cess</span>
-                    <span className="font-semibold text-gray-900">{formatCurrency(fastagCess)}</span>
-                  </div>
+                  {fastagCess > 0 && (
+                    <div className="flex justify-between">
+                      <span>FASTag & Municipal Cess</span>
+                      <span className="font-semibold text-gray-900">{formatCurrency(fastagCess)}</span>
+                    </div>
+                  )}
                 </div>
 
                 <div className="pt-3 border-t border-gray-200 flex items-center justify-between">
@@ -441,7 +432,7 @@ export default function VehicleDetail() {
                   type="range"
                   min={0}
                   max={activeBasePrice}
-                  step={5000}
+                  step={2000}
                   value={downPayment}
                   onChange={(e) => setDownPayment(Number(e.target.value))}
                   className="w-full accent-orange-500 cursor-pointer"
@@ -516,7 +507,6 @@ export default function VehicleDetail() {
             </div>
           </div>
         </section>
-
       </main>
     </div>
   );
