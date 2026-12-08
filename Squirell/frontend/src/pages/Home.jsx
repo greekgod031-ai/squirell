@@ -9,6 +9,170 @@ import {
   Car
 } from 'lucide-react';
 
+// Extra Petrol Scooters & Bikes (Direct Frontend Display)
+const EXTRA_TWO_WHEELERS = [
+  {
+    id: 'honda-activa-6g',
+    brand: 'Honda',
+    title: 'Activa 6G',
+    condition: 'NEW',
+    vehicle_type: '2W',
+    fuel_type: 'PETROL',
+    price: 77720,
+    max_price: 91900,
+    body_type: 'Scooter',
+    sub_category: 'Family Scooter',
+    mileage: '50 kmpl',
+    engine: '109.51 cc',
+    city: 'Bhopal',
+    image_url: 'https://imgd.aeplcdn.com/664x374/n/cw/ec/44686/activa-6g-right-front-three-quarter.jpeg'
+  },
+  {
+    id: 'tvs-jupiter-110',
+    brand: 'TVS',
+    title: 'Jupiter 110',
+    condition: 'NEW',
+    vehicle_type: '2W',
+    fuel_type: 'PETROL',
+    price: 76700,
+    max_price: 89700,
+    body_type: 'Scooter',
+    sub_category: 'Family Scooter',
+    mileage: '53 kmpl',
+    engine: '113.3 cc',
+    city: 'Bhopal',
+    image_url: 'https://imgd.aeplcdn.com/664x374/n/cw/ec/184131/jupiter-right-front-three-quarter-3.jpeg'
+  },
+  {
+    id: 'suzuki-access-125',
+    brand: 'Suzuki',
+    title: 'Access 125',
+    condition: 'NEW',
+    vehicle_type: '2W',
+    fuel_type: 'PETROL',
+    price: 84000,
+    max_price: 94800,
+    body_type: 'Scooter',
+    sub_category: 'Premium Scooter',
+    mileage: '48 kmpl',
+    engine: '124 cc',
+    city: 'Bhopal',
+    image_url: 'https://imgd.aeplcdn.com/664x374/n/cw/ec/124013/access-125-right-front-three-quarter-3.jpeg'
+  },
+  {
+    id: 'hero-destini-125',
+    brand: 'Hero',
+    title: 'Destini 125 XTEC',
+    condition: 'NEW',
+    vehicle_type: '2W',
+    fuel_type: 'PETROL',
+    price: 82700,
+    max_price: 93700,
+    body_type: 'Scooter',
+    sub_category: 'Family Scooter',
+    mileage: '50 kmpl',
+    engine: '124.6 cc',
+    city: 'Bhopal',
+    image_url: 'https://imgd.aeplcdn.com/664x374/n/cw/ec/184851/new-destini-125-right-front-three-quarter.jpeg'
+  },
+  {
+    id: 'hero-pleasure-plus',
+    brand: 'Hero',
+    title: 'Pleasure Plus',
+    condition: 'NEW',
+    vehicle_type: '2W',
+    fuel_type: 'PETROL',
+    price: 71900,
+    max_price: 82500,
+    body_type: 'Scooter',
+    sub_category: 'Compact Scooter',
+    mileage: '52 kmpl',
+    engine: '110.9 cc',
+    city: 'Bhopal',
+    image_url: 'https://imgd.aeplcdn.com/664x374/n/cw/ec/104107/pleasure-plus-right-front-three-quarter.jpeg'
+  },
+  {
+    id: 'tvs-ntorq-125',
+    brand: 'TVS',
+    title: 'Ntorq 125',
+    condition: 'NEW',
+    vehicle_type: '2W',
+    fuel_type: 'PETROL',
+    price: 89500,
+    max_price: 106000,
+    body_type: 'Scooter',
+    sub_category: 'Sporty Scooter',
+    mileage: '45 kmpl',
+    engine: '124.8 cc',
+    city: 'Bhopal',
+    image_url: 'https://imgd.aeplcdn.com/664x374/n/cw/ec/49652/ntorq-125-right-front-three-quarter-11.jpeg'
+  },
+  {
+    id: 'hero-splendor-xtec',
+    brand: 'Hero',
+    title: 'Splendor Plus XTEC',
+    condition: 'NEW',
+    vehicle_type: '2W',
+    fuel_type: 'PETROL',
+    price: 78500,
+    max_price: 82000,
+    body_type: 'Commuter',
+    sub_category: 'Commuter Bike',
+    mileage: '68 kmpl',
+    engine: '97.2 cc',
+    city: 'Bhopal',
+    image_url: 'https://imgd.aeplcdn.com/664x374/n/cw/ec/121873/splendor-plus-xtec-right-front-three-quarter.jpeg'
+  },
+  {
+    id: 'honda-shine-125',
+    brand: 'Honda',
+    title: 'Shine 125',
+    condition: 'NEW',
+    vehicle_type: '2W',
+    fuel_type: 'PETROL',
+    price: 81200,
+    max_price: 86500,
+    body_type: 'Commuter',
+    sub_category: 'Commuter Bike',
+    mileage: '55 kmpl',
+    engine: '123.94 cc',
+    city: 'Bhopal',
+    image_url: 'https://imgd.aeplcdn.com/664x374/n/cw/ec/43482/shine-right-front-three-quarter-3.jpeg'
+  },
+  {
+    id: 'bajaj-pulsar-150',
+    brand: 'Bajaj',
+    title: 'Pulsar 150',
+    condition: 'NEW',
+    vehicle_type: '2W',
+    fuel_type: 'PETROL',
+    price: 114000,
+    max_price: 119000,
+    body_type: 'Commuter',
+    sub_category: 'Sporty Bike',
+    mileage: '45 kmpl',
+    engine: '149.5 cc',
+    city: 'Bhopal',
+    image_url: 'https://imgd.aeplcdn.com/664x374/n/cw/ec/124017/pulsar-150-right-front-three-quarter.jpeg'
+  },
+  {
+    id: 'royal-enfield-classic-350',
+    brand: 'Royal Enfield',
+    title: 'Classic 350',
+    condition: 'NEW',
+    vehicle_type: '2W',
+    fuel_type: 'PETROL',
+    price: 193000,
+    max_price: 225000,
+    body_type: 'Cruiser',
+    sub_category: 'Retro Cruiser',
+    mileage: '35 kmpl',
+    engine: '349 cc',
+    city: 'Bhopal',
+    image_url: 'https://imgd.aeplcdn.com/664x374/n/cw/ec/101487/classic-350-right-front-three-quarter-8.jpeg'
+  }
+];
+
 export default function Home() {
   const navigate = useNavigate();
   const [vehicles, setVehicles] = useState([]);
@@ -52,9 +216,10 @@ export default function Home() {
     );
   }, [vehicles]);
 
-  // 2. POPULAR 2-WHEELERS (BIKES ONLY)
+  // 2. POPULAR 2-WHEELERS (DATABASE 2W + EXTRA PETROL SCOOTERS & BIKES)
   const popularBikes = useMemo(() => {
-    return vehicles.filter((v) => v.vehicle_type === '2W');
+    const apiBikes = vehicles.filter((v) => v.vehicle_type === '2W');
+    return [...apiBikes, ...EXTRA_TWO_WHEELERS];
   }, [vehicles]);
 
   // 3. EV CARS (ELECTRIC VEHICLES ONLY)
@@ -133,7 +298,7 @@ export default function Home() {
             <Search className="w-5 h-5 text-gray-400 absolute left-4 top-3.5" />
             <input
               type="text"
-              placeholder="Search by car, bike or EV name (e.g. Scorpio, Nexon, Tiago EV, Curvv)..."
+              placeholder="Search by car, bike or EV name (e.g. Scorpio, Nexon, Activa, Jupiter)..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full pl-11 pr-4 py-3 text-sm bg-gray-50 border border-gray-200 rounded-2xl focus:outline-none focus:border-orange-500 focus:bg-white transition shadow-xs font-medium"
@@ -253,7 +418,7 @@ export default function Home() {
         </section>
 
         {/* ============================================================== */}
-        {/* 2. POPULAR 2-WHEELERS                                         */}
+        {/* 2. POPULAR 2-WHEELERS (NOW WITH SCOOTERS & BIKES - 12+ ITEMS) */}
         {/* ============================================================== */}
         <section className="space-y-4">
           <div>
@@ -261,7 +426,7 @@ export default function Home() {
               Popular 2-Wheelers
             </h2>
             <p className="text-xs sm:text-sm text-gray-500 mt-0.5">
-              India’s best-selling commuter and sporty bikes
+              India’s best-selling petrol scooters and commuter bikes
             </p>
           </div>
 
@@ -299,7 +464,7 @@ export default function Home() {
                   <div className="p-4 flex-1 flex flex-col justify-between space-y-3">
                     <div>
                       <span className="text-[10px] font-bold text-emerald-600 tracking-wider uppercase block mb-1">
-                        {bike.condition || 'NEW'} • {bike.fuel_type}
+                        {bike.condition || 'NEW'} • {bike.fuel_type} • {bike.body_type || '2W'}
                       </span>
                       <h3 className="font-bold text-base text-gray-900 line-clamp-1">
                         {bike.brand} {bike.title}
@@ -349,7 +514,6 @@ export default function Home() {
               </p>
             </div>
 
-            {/* Exactly 4 Categories from the handwritten notes */}
             <div className="flex items-center gap-1.5 bg-gray-200/60 p-1 rounded-xl text-xs font-semibold overflow-x-auto scrollbar-none">
               {[
                 { label: 'ALL', key: 'ALL' },
@@ -392,7 +556,6 @@ export default function Home() {
                   onClick={() => navigate(`/vehicle/${ev.id}`)}
                   className="w-72 sm:w-80 flex-shrink-0 bg-white rounded-2xl border border-gray-100 shadow-xs hover:shadow-md transition duration-200 overflow-hidden flex flex-col justify-between cursor-pointer"
                 >
-                  {/* Clean Dedicated EV Badge Display (No Images) */}
                   <div className="relative w-full h-44 bg-gradient-to-br from-emerald-50/60 via-gray-50 to-emerald-50/30 flex flex-col items-center justify-center p-3 border-b border-gray-100">
                     <div className="w-12 h-12 rounded-2xl bg-white shadow-xs border border-emerald-100 flex items-center justify-center mb-2">
                       <Zap className="w-6 h-6 text-emerald-600 fill-emerald-500" />
