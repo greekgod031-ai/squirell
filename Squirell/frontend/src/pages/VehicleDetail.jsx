@@ -12,7 +12,7 @@ import {
   Layers,
   Info
 } from 'lucide-react';
-import { EXTRA_TWO_WHEELERS } from '../data/extraTwoWheelers';
+import { EXTRA_TWO_WHEELERS, resolveVehicleImage } from '../data/extraTwoWheelers';
 
 export default function VehicleDetail() {
   const { id } = useParams();
@@ -31,14 +31,14 @@ export default function VehicleDetail() {
   useEffect(() => {
     setLoading(true);
 
-    // 1. Check local extra two wheelers first (Activa, Jupiter, etc.)
+    // 1. Check local extra two wheelers first (Activa, Jupiter, Access, Ntorq)
     const localVehicle = EXTRA_TWO_WHEELERS.find(
       (v) => String(v.id).toLowerCase() === String(id).toLowerCase()
     );
 
     if (localVehicle) {
       setVehicle(localVehicle);
-      setSelectedImage(localVehicle.image_url || '');
+      setSelectedImage(resolveVehicleImage(localVehicle));
       if (localVehicle.variants && localVehicle.variants.length > 0) {
         setSelectedVariant(localVehicle.variants[0]);
       }
@@ -53,7 +53,11 @@ export default function VehicleDetail() {
       .get(`https://squirell-oucd.onrender.com/api/vehicles/${id}/`)
       .then((res) => {
         setVehicle(res.data);
-        const mainImg = res.data.image_url || res.data.image || '';
+        const mainImg =
+          resolveVehicleImage(res.data) ||
+          (res.data.images && res.data.images.length > 0
+            ? res.data.images[0].image_url || res.data.images[0].image
+            : '');
         setSelectedImage(mainImg);
 
         if (res.data.variants && res.data.variants.length > 0) {
@@ -168,6 +172,8 @@ export default function VehicleDetail() {
     ? vehicle.title.split('#')[0].replace(/Creative|ZXi Plus|Z8L|Top M Disc|Fearless Plus/gi, '').trim()
     : '';
 
+  const studioImage = selectedImage || resolveVehicleImage(vehicle);
+
   return (
     <div className="min-h-screen bg-[#f8fafc] text-gray-800 font-sans pb-20">
       <main className="max-w-[1520px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-10">
@@ -195,9 +201,9 @@ export default function VehicleDetail() {
               </div>
 
               <div className="w-full flex-1 flex items-center justify-center p-4 my-auto">
-                {selectedImage ? (
+                {studioImage ? (
                   <img
-                    src={selectedImage}
+                    src={studioImage}
                     alt={cleanTitle}
                     className="w-full max-h-[380px] object-contain"
                   />
