@@ -10,170 +10,7 @@ import {
   X,
   ChevronRight
 } from 'lucide-react';
-
-// Extra Petrol Scooters & Bikes for Buy Showroom
-const EXTRA_TWO_WHEELERS = [
-  {
-    id: 'honda-activa-6g',
-    brand: 'Honda',
-    title: 'Activa 6G',
-    condition: 'NEW',
-    vehicle_type: '2W',
-    fuel_type: 'PETROL',
-    price: 77720,
-    max_price: 91900,
-    body_type: 'Scooter',
-    sub_category: 'Family Scooter',
-    mileage: '50 kmpl',
-    engine: '109.51 cc',
-    city: 'Bhopal',
-    image_url: 'https://imgd.aeplcdn.com/664x374/n/cw/ec/44686/activa-6g-right-front-three-quarter.jpeg'
-  },
-  {
-    id: 'tvs-jupiter-110',
-    brand: 'TVS',
-    title: 'Jupiter 110',
-    condition: 'NEW',
-    vehicle_type: '2W',
-    fuel_type: 'PETROL',
-    price: 76700,
-    max_price: 89700,
-    body_type: 'Scooter',
-    sub_category: 'Family Scooter',
-    mileage: '53 kmpl',
-    engine: '113.3 cc',
-    city: 'Bhopal',
-    image_url: 'https://imgd.aeplcdn.com/664x374/n/cw/ec/184131/jupiter-right-front-three-quarter-3.jpeg'
-  },
-  {
-    id: 'suzuki-access-125',
-    brand: 'Suzuki',
-    title: 'Access 125',
-    condition: 'NEW',
-    vehicle_type: '2W',
-    fuel_type: 'PETROL',
-    price: 84000,
-    max_price: 94800,
-    body_type: 'Scooter',
-    sub_category: 'Premium Scooter',
-    mileage: '48 kmpl',
-    engine: '124 cc',
-    city: 'Bhopal',
-    image_url: 'https://imgd.aeplcdn.com/664x374/n/cw/ec/124013/access-125-right-front-three-quarter-3.jpeg'
-  },
-  {
-    id: 'hero-destini-125',
-    brand: 'Hero',
-    title: 'Destini 125 XTEC',
-    condition: 'NEW',
-    vehicle_type: '2W',
-    fuel_type: 'PETROL',
-    price: 82700,
-    max_price: 93700,
-    body_type: 'Scooter',
-    sub_category: 'Family Scooter',
-    mileage: '50 kmpl',
-    engine: '124.6 cc',
-    city: 'Bhopal',
-    image_url: 'https://imgd.aeplcdn.com/664x374/n/cw/ec/184851/new-destini-125-right-front-three-quarter.jpeg'
-  },
-  {
-    id: 'hero-pleasure-plus',
-    brand: 'Hero',
-    title: 'Pleasure Plus',
-    condition: 'NEW',
-    vehicle_type: '2W',
-    fuel_type: 'PETROL',
-    price: 71900,
-    max_price: 82500,
-    body_type: 'Scooter',
-    sub_category: 'Compact Scooter',
-    mileage: '52 kmpl',
-    engine: '110.9 cc',
-    city: 'Bhopal',
-    image_url: 'https://imgd.aeplcdn.com/664x374/n/cw/ec/104107/pleasure-plus-right-front-three-quarter.jpeg'
-  },
-  {
-    id: 'tvs-ntorq-125',
-    brand: 'TVS',
-    title: 'Ntorq 125',
-    condition: 'NEW',
-    vehicle_type: '2W',
-    fuel_type: 'PETROL',
-    price: 89500,
-    max_price: 106000,
-    body_type: 'Scooter',
-    sub_category: 'Sporty Scooter',
-    mileage: '45 kmpl',
-    engine: '124.8 cc',
-    city: 'Bhopal',
-    image_url: 'https://imgd.aeplcdn.com/664x374/n/cw/ec/49652/ntorq-125-right-front-three-quarter-11.jpeg'
-  },
-  {
-    id: 'hero-splendor-xtec',
-    brand: 'Hero',
-    title: 'Splendor Plus XTEC',
-    condition: 'NEW',
-    vehicle_type: '2W',
-    fuel_type: 'PETROL',
-    price: 78500,
-    max_price: 82000,
-    body_type: 'Commuter',
-    sub_category: 'Commuter Bike',
-    mileage: '68 kmpl',
-    engine: '97.2 cc',
-    city: 'Bhopal',
-    image_url: 'https://imgd.aeplcdn.com/664x374/n/cw/ec/121873/splendor-plus-xtec-right-front-three-quarter.jpeg'
-  },
-  {
-    id: 'honda-shine-125',
-    brand: 'Honda',
-    title: 'Shine 125',
-    condition: 'NEW',
-    vehicle_type: '2W',
-    fuel_type: 'PETROL',
-    price: 81200,
-    max_price: 86500,
-    body_type: 'Commuter',
-    sub_category: 'Commuter Bike',
-    mileage: '55 kmpl',
-    engine: '123.94 cc',
-    city: 'Bhopal',
-    image_url: 'https://imgd.aeplcdn.com/664x374/n/cw/ec/43482/shine-right-front-three-quarter-3.jpeg'
-  },
-  {
-    id: 'bajaj-pulsar-150',
-    brand: 'Bajaj',
-    title: 'Pulsar 150',
-    condition: 'NEW',
-    vehicle_type: '2W',
-    fuel_type: 'PETROL',
-    price: 114000,
-    max_price: 119000,
-    body_type: 'Commuter',
-    sub_category: 'Sporty Bike',
-    mileage: '45 kmpl',
-    engine: '149.5 cc',
-    city: 'Bhopal',
-    image_url: 'https://imgd.aeplcdn.com/664x374/n/cw/ec/124017/pulsar-150-right-front-three-quarter.jpeg'
-  },
-  {
-    id: 'royal-enfield-classic-350',
-    brand: 'Royal Enfield',
-    title: 'Classic 350',
-    condition: 'NEW',
-    vehicle_type: '2W',
-    fuel_type: 'PETROL',
-    price: 193000,
-    max_price: 225000,
-    body_type: 'Cruiser',
-    sub_category: 'Retro Cruiser',
-    mileage: '35 kmpl',
-    engine: '349 cc',
-    city: 'Bhopal',
-    image_url: 'https://imgd.aeplcdn.com/664x374/n/cw/ec/101487/classic-350-right-front-three-quarter-8.jpeg'
-  }
-];
+import { EXTRA_TWO_WHEELERS, resolveVehicleImage } from '../data/extraTwoWheelers';
 
 export default function Buy() {
   const navigate = useNavigate();
@@ -237,7 +74,7 @@ export default function Buy() {
     setShowWizard(true);
   };
 
-  // Combined Inventory: Database + Extra 2-Wheelers
+  // Combined Inventory: Database + Central Extra 2-Wheelers
   const allVehicles = useMemo(() => {
     return [...vehicles, ...EXTRA_TWO_WHEELERS];
   }, [vehicles]);
@@ -295,7 +132,7 @@ export default function Buy() {
                     What are you looking to buy?
                   </h2>
                   <p className="text-xs text-gray-500 mt-0.5">
-                    Choose vehicle condition to explore best prices in Bhopal
+                    Choose vehicle condition to explore best prices across top dealerships
                   </p>
                 </div>
 
@@ -471,10 +308,10 @@ export default function Buy() {
 
             <input
               type="text"
-              placeholder="Filter by city (e.g., Bhopal)"
+              placeholder="Filter by city (e.g., Indore, Bhopal)"
               value={cityFilter}
               onChange={(e) => setCityFilter(e.target.value)}
-              className="text-xs bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 focus:outline-none focus:border-emerald-500 w-44"
+              className="text-xs bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 focus:outline-none focus:border-emerald-500 w-48"
             />
           </div>
 
@@ -495,8 +332,7 @@ export default function Buy() {
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
             {filteredVehicles.map((vehicle) => {
               const displayImage =
-                vehicle.image_url ||
-                vehicle.image ||
+                resolveVehicleImage(vehicle) ||
                 (vehicle.images && vehicle.images.length > 0
                   ? vehicle.images[0].image_url || vehicle.images[0].image
                   : null);
@@ -533,7 +369,7 @@ export default function Buy() {
                     </div>
 
                     <p className="text-xs text-gray-400">
-                      {vehicle.city || 'Bhopal'}
+                      {vehicle.city || 'India'}
                     </p>
                   </div>
                 </div>
