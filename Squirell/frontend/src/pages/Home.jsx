@@ -5,8 +5,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Search,
-  Zap,
-  Car
+  Zap
 } from 'lucide-react';
 import { EXTRA_TWO_WHEELERS, resolveVehicleImage } from '../data/extraTwoWheelers';
 
@@ -15,6 +14,7 @@ export default function Home() {
   const [vehicles, setVehicles] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
+  const [brokenIds, setBrokenIds] = useState({});
 
   // 3 Independent Slider References
   const carsRef = useRef(null);
@@ -24,6 +24,10 @@ export default function Home() {
   // Filter States
   const [carFilter, setCarFilter] = useState('ALL');
   const [evCategory, setEvCategory] = useState('ALL');
+
+  const markImageBroken = (id) => {
+    setBrokenIds((prev) => (prev[id] ? prev : { ...prev, [id]: true }));
+  };
 
   const scrollSlider = (ref, offset) => {
     if (ref.current) {
@@ -64,29 +68,32 @@ export default function Home() {
     return vehicles.filter((v) => v.fuel_type === 'ELECTRIC');
   }, [vehicles]);
 
-  // Filtered Popular Cars
+  // Filtered Popular Cars (Hide missing or broken images)
   const filteredCars = useMemo(() => {
     return popularIceCars.filter((v) => {
+      if (!resolveVehicleImage(v) || brokenIds[v.id]) return false;
       const matchesFilter =
         carFilter === 'ALL' || (v.body_type || '').toUpperCase() === carFilter.toUpperCase();
       const matchesSearch =
         !searchQuery || `${v.brand} ${v.title}`.toLowerCase().includes(searchQuery.toLowerCase());
       return matchesFilter && matchesSearch;
     });
-  }, [popularIceCars, carFilter, searchQuery]);
+  }, [popularIceCars, carFilter, searchQuery, brokenIds]);
 
-  // Filtered Bikes
+  // Filtered Bikes (Hide missing or broken images)
   const filteredBikes = useMemo(() => {
     return popularBikes.filter((v) => {
+      if (!resolveVehicleImage(v) || brokenIds[v.id]) return false;
       return (
         !searchQuery || `${v.brand} ${v.title}`.toLowerCase().includes(searchQuery.toLowerCase())
       );
     });
-  }, [popularBikes, searchQuery]);
+  }, [popularBikes, searchQuery, brokenIds]);
 
-  // Filtered EVs (Strict match with 4 tabs)
+  // Filtered EVs (Hide missing or broken images)
   const filteredEvs = useMemo(() => {
     return evCars.filter((v) => {
+      if (!resolveVehicleImage(v) || brokenIds[v.id]) return false;
       const sub = (v.sub_category || '').toLowerCase();
       const matchesTab =
         evCategory === 'ALL' ||
@@ -98,7 +105,7 @@ export default function Home() {
         !searchQuery || `${v.brand} ${v.title}`.toLowerCase().includes(searchQuery.toLowerCase());
       return matchesTab && matchesSearch;
     });
-  }, [evCars, evCategory, searchQuery]);
+  }, [evCars, evCategory, searchQuery, brokenIds]);
 
   const formatPrice = (price, maxPrice) => {
     if (!price) return 'Price on Request';
@@ -135,7 +142,7 @@ export default function Home() {
             <Search className="w-5 h-5 text-gray-400 absolute left-4 top-3.5" />
             <input
               type="text"
-              placeholder="Search by car, bike or EV name (e.g. Scorpio, Nexon, Activa, BMW i4)..."
+              placeholder="Search by car, bike or EV name (e.g. Scorpio, Nexon EV, Activa, BMW i4)..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full pl-11 pr-4 py-3 text-sm bg-gray-50 border border-gray-200 rounded-2xl focus:outline-none focus:border-orange-500 focus:bg-white transition shadow-xs font-medium"
@@ -206,18 +213,12 @@ export default function Home() {
                     className="w-72 sm:w-80 flex-shrink-0 bg-white rounded-2xl border border-gray-100 shadow-xs hover:shadow-md transition duration-200 overflow-hidden flex flex-col justify-between cursor-pointer"
                   >
                     <div className="relative w-full h-44 bg-gray-50 flex items-center justify-center p-3">
-                      {carImage ? (
-                        <img
-                          src={carImage}
-                          alt={car.title}
-                          className="w-full h-full object-contain hover:scale-105 transition duration-300"
-                        />
-                      ) : (
-                        <div className="flex flex-col items-center justify-center text-gray-400 gap-1">
-                          <Car className="w-8 h-8 text-gray-300" />
-                          <span className="text-xs font-semibold">NO IMAGE</span>
-                        </div>
-                      )}
+                      <img
+                        src={carImage}
+                        alt={car.title}
+                        onError={() => markImageBroken(car.id)}
+                        className="w-full h-full object-contain hover:scale-105 transition duration-300"
+                      />
                     </div>
 
                     <div className="p-4 flex-1 flex flex-col justify-between space-y-3">
@@ -292,15 +293,12 @@ export default function Home() {
                     className="w-72 sm:w-80 flex-shrink-0 bg-white rounded-2xl border border-gray-100 shadow-xs hover:shadow-md transition duration-200 overflow-hidden flex flex-col justify-between cursor-pointer"
                   >
                     <div className="relative w-full h-44 bg-gray-50 flex items-center justify-center p-3">
-                      {bikeImage ? (
-                        <img
-                          src={bikeImage}
-                          alt={bike.title}
-                          className="w-full h-full object-contain hover:scale-105 transition duration-300"
-                        />
-                      ) : (
-                        <span className="text-xs font-semibold text-gray-400">NO IMAGE</span>
-                      )}
+                      <img
+                        src={bikeImage}
+                        alt={bike.title}
+                        onError={() => markImageBroken(bike.id)}
+                        className="w-full h-full object-contain hover:scale-105 transition duration-300"
+                      />
                     </div>
 
                     <div className="p-4 flex-1 flex flex-col justify-between space-y-3">
@@ -341,7 +339,7 @@ export default function Home() {
         </section>
 
         {/* ============================================================== */}
-        {/* 3. EV CARS (WITH CLOUDINARY IMAGES + 4 TABS)                  */}
+        {/* 3. EV CARS (ONLY EVS WITH WORKING IMAGES)                      */}
         {/* ============================================================== */}
         <section className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
@@ -401,27 +399,14 @@ export default function Home() {
                     onClick={() => navigate(`/vehicle/${ev.id}`)}
                     className="w-72 sm:w-80 flex-shrink-0 bg-white rounded-2xl border border-gray-100 shadow-xs hover:shadow-md transition duration-200 overflow-hidden flex flex-col justify-between cursor-pointer"
                   >
-                    {evImage ? (
-                      <div className="relative w-full h-44 bg-gray-50 flex items-center justify-center p-3 border-b border-gray-100">
-                        <img
-                          src={evImage}
-                          alt={ev.title}
-                          className="w-full h-full object-contain hover:scale-105 transition duration-300"
-                        />
-                      </div>
-                    ) : (
-                      <div className="relative w-full h-44 bg-gradient-to-br from-emerald-50/60 via-gray-50 to-emerald-50/30 flex flex-col items-center justify-center p-3 border-b border-gray-100">
-                        <div className="w-12 h-12 rounded-2xl bg-white shadow-xs border border-emerald-100 flex items-center justify-center mb-2">
-                          <Zap className="w-6 h-6 text-emerald-600 fill-emerald-500" />
-                        </div>
-                        <span className="text-xs font-black text-gray-800 uppercase tracking-wider text-center">
-                          {ev.brand} {ev.title}
-                        </span>
-                        <span className="text-[10px] text-emerald-700 font-bold bg-emerald-100/80 px-2.5 py-0.5 rounded-full mt-1.5 border border-emerald-200/50">
-                          {ev.sub_category}
-                        </span>
-                      </div>
-                    )}
+                    <div className="relative w-full h-44 bg-gray-50 flex items-center justify-center p-3 border-b border-gray-100">
+                      <img
+                        src={evImage}
+                        alt={ev.title}
+                        onError={() => markImageBroken(ev.id)}
+                        className="w-full h-full object-contain hover:scale-105 transition duration-300"
+                      />
+                    </div>
 
                     <div className="p-4 flex-1 flex flex-col justify-between space-y-3">
                       <div>

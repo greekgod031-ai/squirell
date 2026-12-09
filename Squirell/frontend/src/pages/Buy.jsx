@@ -16,6 +16,20 @@ export default function Buy() {
   const navigate = useNavigate();
   const [vehicles, setVehicles] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [brokenIds, setBrokenIds] = useState({});
+
+  const markImageBroken = (id) => {
+    setBrokenIds((prev) => (prev[id] ? prev : { ...prev, [id]: true }));
+  };
+
+  const getVehicleImage = (vehicle) => {
+    return (
+      resolveVehicleImage(vehicle) ||
+      (vehicle.images && vehicle.images.length > 0
+        ? vehicle.images[0].image_url || vehicle.images[0].image
+        : '')
+    );
+  };
 
   // 1. Session-based Wizard State
   const [showWizard, setShowWizard] = useState(() => {
@@ -79,9 +93,13 @@ export default function Buy() {
     return [...vehicles, ...EXTRA_TWO_WHEELERS];
   }, [vehicles]);
 
-  // Filter Logic
+  // Filter Logic (Strictly hides vehicles with missing or broken images)
   const filteredVehicles = useMemo(() => {
     return allVehicles.filter((v) => {
+      const imgUrl = getVehicleImage(v);
+      if (!imgUrl || brokenIds[v.id]) {
+        return false;
+      }
       if (conditionFilter !== 'ALL' && (v.condition || 'NEW').toUpperCase() !== conditionFilter.toUpperCase()) {
         return false;
       }
@@ -97,7 +115,7 @@ export default function Buy() {
       }
       return true;
     });
-  }, [allVehicles, conditionFilter, typeFilter, fuelFilter, cityFilter]);
+  }, [allVehicles, conditionFilter, typeFilter, fuelFilter, cityFilter, brokenIds]);
 
   if (loading) {
     return (
@@ -331,11 +349,7 @@ export default function Buy() {
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
             {filteredVehicles.map((vehicle) => {
-              const displayImage =
-                resolveVehicleImage(vehicle) ||
-                (vehicle.images && vehicle.images.length > 0
-                  ? vehicle.images[0].image_url || vehicle.images[0].image
-                  : null);
+              const displayImage = getVehicleImage(vehicle);
 
               return (
                 <div
@@ -344,15 +358,12 @@ export default function Buy() {
                   className="bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition duration-200 overflow-hidden flex flex-col justify-between cursor-pointer group"
                 >
                   <div className="relative w-full h-44 bg-gray-50 flex items-center justify-center p-3">
-                    {displayImage ? (
-                      <img
-                        src={displayImage}
-                        alt={vehicle.title}
-                        className="w-full h-full object-contain group-hover:scale-105 transition duration-300"
-                      />
-                    ) : (
-                      <span className="text-xs font-semibold text-gray-400">No Image</span>
-                    )}
+                    <img
+                      src={displayImage}
+                      alt={vehicle.title}
+                      onError={() => markImageBroken(vehicle.id)}
+                      className="w-full h-full object-contain group-hover:scale-105 transition duration-300"
+                    />
                   </div>
 
                   <div className="p-4 space-y-2">
