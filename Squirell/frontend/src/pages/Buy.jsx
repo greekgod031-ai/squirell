@@ -8,10 +8,7 @@ import {
   Sparkles,
   History,
   X,
-  ChevronRight,
-  Zap,
-  Gauge,
-  Battery
+  ChevronRight
 } from 'lucide-react';
 import {
   EXTRA_TWO_WHEELERS,
@@ -30,7 +27,6 @@ export default function Buy() {
   };
 
   const getVehicleImage = (vehicle) => {
-    if (vehicle.noImageNeeded) return '';
     return (
       resolveVehicleImage(vehicle) ||
       (vehicle.images && vehicle.images.length > 0
@@ -39,13 +35,11 @@ export default function Buy() {
     );
   };
 
-  // 1. Session-based Wizard State
   const [showWizard, setShowWizard] = useState(() => {
     return !sessionStorage.getItem('buy_wizard_completed');
   });
   const [wizardStep, setWizardStep] = useState(1);
 
-  // 2. Persisted Filters State
   const [conditionFilter, setConditionFilter] = useState(() => {
     return sessionStorage.getItem('buy_condition') || 'NEW';
   });
@@ -71,7 +65,6 @@ export default function Buy() {
       });
   }, []);
 
-  // Wizard Handlers
   const handleSelectCondition = (condition) => {
     setConditionFilter(condition);
     sessionStorage.setItem('buy_condition', condition);
@@ -96,19 +89,15 @@ export default function Buy() {
     setShowWizard(true);
   };
 
-  // Combined Inventory: Database + Petrol 2W + 10 Electric 2W
   const allVehicles = useMemo(() => {
     return [...vehicles, ...EXTRA_TWO_WHEELERS, ...EXTRA_EV_TWO_WHEELERS];
   }, [vehicles]);
 
-  // Filter Logic (Strictly hides vehicles with missing/broken images, except full-info EV 2W)
   const filteredVehicles = useMemo(() => {
     return allVehicles.filter((v) => {
-      if (!v.noImageNeeded) {
+      if (!v.isEvTwoWheeler) {
         const imgUrl = getVehicleImage(v);
-        if (!imgUrl || brokenIds[v.id]) {
-          return false;
-        }
+        if (!imgUrl || brokenIds[v.id]) return false;
       }
 
       if (conditionFilter !== 'ALL' && (v.condition || 'NEW').toUpperCase() !== conditionFilter.toUpperCase()) {
@@ -138,8 +127,6 @@ export default function Buy() {
 
   return (
     <div className="min-h-screen bg-gray-50 text-gray-800 font-sans pb-20">
-      
-      {/* 2-STEP ONBOARDING SELECTION MODAL */}
       {showWizard && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
           <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl relative border border-gray-100">
@@ -150,7 +137,6 @@ export default function Buy() {
               <X className="w-4 h-4" />
             </button>
 
-            {/* STEP 1: Brand New vs Used */}
             {wizardStep === 1 && (
               <div className="space-y-6">
                 <div>
@@ -214,7 +200,6 @@ export default function Buy() {
               </div>
             )}
 
-            {/* STEP 2: Cars vs Bikes */}
             {wizardStep === 2 && (
               <div className="space-y-6">
                 <div>
@@ -289,7 +274,6 @@ export default function Buy() {
         </div>
       )}
 
-      {/* TOP FILTERS BAR */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 space-y-8">
         <div className="bg-white border border-gray-100 rounded-2xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-3">
@@ -352,7 +336,6 @@ export default function Buy() {
           </button>
         </div>
 
-        {/* VEHICLES GRID */}
         {filteredVehicles.length === 0 ? (
           <div className="bg-white rounded-2xl p-12 text-center text-gray-500 font-medium border border-gray-100">
             No vehicles match the selected criteria. Try changing your filters.
@@ -362,79 +345,26 @@ export default function Buy() {
             {filteredVehicles.map((vehicle) => {
               const displayImage = getVehicleImage(vehicle);
 
-              // Full-info spec card for EV 2-Wheelers without image
-              if (vehicle.noImageNeeded) {
-                return (
-                  <div
-                    key={vehicle.id}
-                    onClick={() => navigate(`/vehicle/${vehicle.id}`)}
-                    className="bg-white rounded-2xl border border-emerald-100 shadow-sm hover:shadow-md transition duration-200 overflow-hidden flex flex-col justify-between cursor-pointer group p-5 space-y-4"
-                  >
-                    <div className="space-y-1.5">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200/70 px-2.5 py-0.5 rounded-full uppercase tracking-wider">
-                          {vehicle.body_type}
-                        </span>
-                        <span className="text-[10px] font-semibold text-gray-400">
-                          {vehicle.city || 'Bhopal'}
-                        </span>
-                      </div>
-
-                      <h3 className="font-black text-base text-gray-900 group-hover:text-emerald-600 transition pt-1">
-                        {vehicle.brand} {vehicle.title}
-                      </h3>
-                      <p className="text-[11px] font-medium text-gray-500">
-                        {vehicle.sub_category}
-                      </p>
-
-                      <div className="text-base font-extrabold text-gray-900 pt-1">
-                        ₹{Number(vehicle.price || 0).toLocaleString('en-IN')}
-                        <span className="text-[10px] font-normal text-gray-400 ml-1">onwards</span>
-                      </div>
-                    </div>
-
-                    <div className="bg-gray-50 rounded-xl p-3 border border-gray-100 space-y-1.5 text-[11px]">
-                      <div className="flex items-center justify-between">
-                        <span className="text-gray-500 flex items-center gap-1">
-                          <Battery className="w-3.5 h-3.5 text-emerald-600" /> Range
-                        </span>
-                        <span className="font-bold text-gray-900">
-                          {vehicle.mileage.replace(' (Claimed Range)', '')}
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-gray-500 flex items-center gap-1">
-                          <Gauge className="w-3.5 h-3.5 text-orange-500" /> Top Speed
-                        </span>
-                        <span className="font-bold text-gray-900">{vehicle.top_speed}</span>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-gray-500 flex items-center gap-1">
-                          <Zap className="w-3.5 h-3.5 text-blue-500" /> Battery
-                        </span>
-                        <span className="font-bold text-gray-900 truncate max-w-[120px]">
-                          {vehicle.battery}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                );
-              }
-
-              // Standard image card for vehicles with verified photos
               return (
                 <div
                   key={vehicle.id}
                   onClick={() => navigate(`/vehicle/${vehicle.id}`)}
                   className="bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition duration-200 overflow-hidden flex flex-col justify-between cursor-pointer group"
                 >
-                  <div className="relative w-full h-44 bg-gray-50 flex items-center justify-center p-3">
-                    <img
-                      src={displayImage}
-                      alt={vehicle.title}
-                      onError={() => markImageBroken(vehicle.id)}
-                      className="w-full h-full object-contain group-hover:scale-105 transition duration-300"
-                    />
+                  <div className="relative w-full h-44 bg-gray-50 flex items-center justify-center p-3 border-b border-gray-100">
+                    {displayImage && !brokenIds[vehicle.id] ? (
+                      <img
+                        src={displayImage}
+                        alt={vehicle.title}
+                        onError={() => markImageBroken(vehicle.id)}
+                        className="w-full h-full object-contain group-hover:scale-105 transition duration-300"
+                      />
+                    ) : (
+                      <div className="flex flex-col items-center justify-center text-gray-400 gap-1">
+                        <Bike className="w-7 h-7 text-emerald-500/60" />
+                        <span className="text-[11px] font-semibold">Upload Image in Cloudinary</span>
+                      </div>
+                    )}
                   </div>
 
                   <div className="p-4 space-y-2">
