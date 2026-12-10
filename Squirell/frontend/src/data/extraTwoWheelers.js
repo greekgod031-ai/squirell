@@ -5,17 +5,17 @@ export const CLOUDINARY_IMAGE_OVERRIDES = {
   'suzuki-access-125': 'https://res.cloudinary.com/rtgqlxoa/image/upload/v1796733952/suzuki-access-125-standard1782208080044.webp',
   'tvs-ntorq-125': 'https://res.cloudinary.com/rtgqlxoa/image/upload/v1796734023/--disc1782726020880.webp',
 
-  // 10 Electric 2-Wheelers (Yahan apne Cloudinary image links paste karo)
-  'ather-rizta': '',
-  'tvs-iqube': '',
-  'bajaj-chetak': '',
+  // Electric 2-Wheelers
+  'ather-rizta': 'https://res.cloudinary.com/rtgqlxoa/image/upload/v1796896989/ather-select-model-deccan-grey-1712392628151',
+  'tvs-iqube': 'https://res.cloudinary.com/rtgqlxoa/image/upload/v1796897048/--22-kwh1747293190144',
+  'bajaj-chetak': 'https://res.cloudinary.com/rtgqlxoa/image/upload/v1796897108/bajaj-chetak-30011750149309517',
+  'ather-450x': 'https://res.cloudinary.com/rtgqlxoa/image/upload/v1796897267/ather-450x-29-kwh-20251735974741344',
+  'honda-activa-e': 'https://res.cloudinary.com/rtgqlxoa/image/upload/v1796897311/honda-activa-e-standard1732724252825',
+  'river-indie': 'https://res.cloudinary.com/rtgqlxoa/image/upload/v1796897364/river-indie-standard1772089718469',
+  'ola-roadster-x-plus': 'https://res.cloudinary.com/rtgqlxoa/image/upload/v1796897418/--25-kwh1723807297522',
+  'revolt-rv400': 'https://res.cloudinary.com/rtgqlxoa/image/upload/v1796897462/revolt-select-model-pacific-blue-1706178230423',
+  'ultraviolette-f77': 'https://res.cloudinary.com/rtgqlxoa/image/upload/v1796897502/ultraviolette-f77-mach-2-std-supersonic-silver1742896201550',
   'ola-s1-pro': '',
-  'ather-450x': '',
-  'honda-activa-e': '',
-  'river-indie': '',
-  'ola-roadster-x-plus': '',
-  'revolt-rv400': '',
-  'ultraviolette-f77': '',
 
   // Luxury & Premium EVs
   'bmw-i4': 'https://res.cloudinary.com/rtgqlxoa/image/upload/v1796790035/i4-exterior-right-front-three-quarter-2.webp',
@@ -216,7 +216,6 @@ export const EXTRA_EV_TWO_WHEELERS = [
     condition: 'NEW',
     vehicle_type: '2W',
     fuel_type: 'ELECTRIC',
-    isEvTwoWheeler: true,
     price: 121000,
     max_price: 146000,
     body_type: 'Electric Scooter',
@@ -230,6 +229,7 @@ export const EXTRA_EV_TWO_WHEELERS = [
     seating_capacity: '2 Seater',
     city: 'Bhopal',
     state: 'Madhya Pradesh',
+    image_url: 'https://res.cloudinary.com/rtgqlxoa/image/upload/v1796896989/ather-select-model-deccan-grey-1712392628151',
     variants: [
       { name: 'Rizta S (2.9 kWh)', price: '₹1.21 Lakh', features: '123 km Range, DeepView Display, 34L Underseat Storage' },
       { name: 'Rizta Z (2.9 kWh)', price: '₹1.36 Lakh', features: '7-inch TFT Touchscreen, SkidControl, Magic Twist Regen' },
@@ -249,7 +249,6 @@ export const EXTRA_EV_TWO_WHEELERS = [
     condition: 'NEW',
     vehicle_type: '2W',
     fuel_type: 'ELECTRIC',
-    isEvTwoWheeler: true,
     price: 116000,
     max_price: 156000,
     body_type: 'Electric Scooter',
@@ -263,6 +262,7 @@ export const EXTRA_EV_TWO_WHEELERS = [
     seating_capacity: '2 Seater',
     city: 'Bhopal',
     state: 'Madhya Pradesh',
+    image_url: 'https://res.cloudinary.com/rtgqlxoa/image/upload/v1796897048/--22-kwh1747293190144',
     variants: [
       { name: 'iQube (3.4 kWh)', price: '₹1.16 Lakh', features: '100 km Real Range, 5-inch TFT, Turn-by-Turn Navigation' },
       { name: 'iQube S (3.4 kWh)', price: '₹1.22 Lakh', features: '7-inch TFT, Joystick Control, 32L Underseat Boot' },
@@ -282,7 +282,6 @@ export const EXTRA_EV_TWO_WHEELERS = [
     condition: 'NEW',
     vehicle_type: '2W',
     fuel_type: 'ELECTRIC',
-    isEvTwoWheeler: true,
     price: 111000,
     max_price: 135000,
     body_type: 'Electric Scooter',
@@ -296,6 +295,7 @@ export const EXTRA_EV_TWO_WHEELERS = [
     seating_capacity: '2 Seater',
     city: 'Bhopal',
     state: 'Madhya Pradesh',
+    image_url: 'https://res.cloudinary.com/rtgqlxoa/image/upload/v1796897108/bajaj-chetak-30011750149309517',
     variants: [
       { name: 'Chetak 2903', price: '₹1.11 Lakh', features: '123 km Range, All-Metal Body, Colored LCD Console' },
       { name: 'Chetak 3502', price: '₹1.20 Lakh', features: '153 km Range, 35L Boot Space, Hill Hold Assist' },
@@ -309,46 +309,12 @@ export const EXTRA_EV_TWO_WHEELERS = [
     ]
   },
   {
-    id: 'ola-s1-pro',
-    brand: 'Ola',
-    title: 'S1 Pro',
-    condition: 'NEW',
-    vehicle_type: '2W',
-    fuel_type: 'ELECTRIC',
-    isEvTwoWheeler: true,
-    price: 130000,
-    max_price: 155000,
-    body_type: 'Electric Scooter',
-    sub_category: 'Electric Scooter',
-    mileage: '176 km (Claimed Range)',
-    top_speed: '117 km/h',
-    battery: '4 kWh Li-ion',
-    charging_time: '4.5 hrs (0-80%)',
-    engine: '11 kW Mid-Drive IPM',
-    transmission: 'Automatic',
-    seating_capacity: '2 Seater',
-    city: 'Bhopal',
-    state: 'Madhya Pradesh',
-    variants: [
-      { name: 'S1 Pro (3 kWh)', price: '₹1.30 Lakh', features: '176 km Range, MoveOS 5, Hyper & Sport Riding Modes' },
-      { name: 'S1 Pro (4 kWh)', price: '₹1.45 Lakh', features: '195 km Range, Dual Disc Brakes, Cruise Control' },
-      { name: 'S1 Pro+ (4 kWh)', price: '₹1.55 Lakh', features: 'Dual-Channel ABS, 117 km/h Top Speed, Built-in Maps' }
-    ],
-    colors: [
-      { name: 'Jet Black', hex: '#09090B' },
-      { name: 'Stellar Blue', hex: '#2563EB' },
-      { name: 'Porcelain White', hex: '#F8FAFC' },
-      { name: 'Industrial Silver', hex: '#9CA3AF' }
-    ]
-  },
-  {
     id: 'ather-450x',
     brand: 'Ather',
     title: '450X',
     condition: 'NEW',
     vehicle_type: '2W',
     fuel_type: 'ELECTRIC',
-    isEvTwoWheeler: true,
     price: 151000,
     max_price: 176000,
     body_type: 'Electric Scooter',
@@ -362,6 +328,7 @@ export const EXTRA_EV_TWO_WHEELERS = [
     seating_capacity: '2 Seater',
     city: 'Bhopal',
     state: 'Madhya Pradesh',
+    image_url: 'https://res.cloudinary.com/rtgqlxoa/image/upload/v1796897267/ather-450x-29-kwh-20251735974741344',
     variants: [
       { name: '450X (2.9 kWh)', price: '₹1.51 Lakh', features: '126 km Range, Warp Mode, 7-inch Touchscreen Dashboard' },
       { name: '450X (3.7 kWh)', price: '₹1.64 Lakh', features: '161 km Range, Multi-Mode Traction Control, Google Maps' },
@@ -381,7 +348,6 @@ export const EXTRA_EV_TWO_WHEELERS = [
     condition: 'NEW',
     vehicle_type: '2W',
     fuel_type: 'ELECTRIC',
-    isEvTwoWheeler: true,
     price: 120000,
     max_price: 152000,
     body_type: 'Electric Scooter',
@@ -395,6 +361,7 @@ export const EXTRA_EV_TWO_WHEELERS = [
     seating_capacity: '2 Seater',
     city: 'Bhopal',
     state: 'Madhya Pradesh',
+    image_url: 'https://res.cloudinary.com/rtgqlxoa/image/upload/v1796897311/honda-activa-e-standard1732724252825',
     variants: [
       { name: 'Activa e Standard', price: '₹1.20 Lakh', features: 'Dual Honda Mobile Power Pack e, 5-inch TFT, 3 Modes' },
       { name: 'Activa e RoadSync Duo', price: '₹1.52 Lakh', features: '7-inch TFT, Turn-by-Turn Navigation, Smart Key H-Smart' }
@@ -413,7 +380,6 @@ export const EXTRA_EV_TWO_WHEELERS = [
     condition: 'NEW',
     vehicle_type: '2W',
     fuel_type: 'ELECTRIC',
-    isEvTwoWheeler: true,
     price: 157000,
     max_price: 159000,
     body_type: 'Electric Scooter',
@@ -427,6 +393,7 @@ export const EXTRA_EV_TWO_WHEELERS = [
     seating_capacity: '2 Seater',
     city: 'Bhopal',
     state: 'Madhya Pradesh',
+    image_url: 'https://res.cloudinary.com/rtgqlxoa/image/upload/v1796897364/river-indie-standard1772089718469',
     variants: [
       { name: 'River Indie Standard', price: '₹1.57 Lakh', features: '55L Total Storage (43L Boot + 12L Glovebox), 14-inch Wheels' },
       { name: 'River Indie Gen-2', price: '₹1.59 Lakh', features: 'Chain Drive, Twin Hydraulic Suspension, Front Footpegs' }
@@ -445,7 +412,6 @@ export const EXTRA_EV_TWO_WHEELERS = [
     condition: 'NEW',
     vehicle_type: '2W',
     fuel_type: 'ELECTRIC',
-    isEvTwoWheeler: true,
     price: 124000,
     max_price: 155000,
     body_type: 'Electric Bike',
@@ -459,6 +425,7 @@ export const EXTRA_EV_TWO_WHEELERS = [
     seating_capacity: '2 Seater',
     city: 'Bhopal',
     state: 'Madhya Pradesh',
+    image_url: 'https://res.cloudinary.com/rtgqlxoa/image/upload/v1796897418/--25-kwh1723807297522',
     variants: [
       { name: 'Roadster X+ (4.5 kWh)', price: '₹1.24 Lakh', features: '252 km Range, 125 km/h Top Speed, MoveOS 5' },
       { name: 'Roadster X+ (9.1 kWh)', price: '₹1.55 Lakh', features: '501 km IDC Range, Single-Channel ABS, Cruise Control' }
@@ -477,7 +444,6 @@ export const EXTRA_EV_TWO_WHEELERS = [
     condition: 'NEW',
     vehicle_type: '2W',
     fuel_type: 'ELECTRIC',
-    isEvTwoWheeler: true,
     price: 140000,
     max_price: 150000,
     body_type: 'Electric Bike',
@@ -491,6 +457,7 @@ export const EXTRA_EV_TWO_WHEELERS = [
     seating_capacity: '2 Seater',
     city: 'Bhopal',
     state: 'Madhya Pradesh',
+    image_url: 'https://res.cloudinary.com/rtgqlxoa/image/upload/v1796897462/revolt-select-model-pacific-blue-1706178230423',
     variants: [
       { name: 'RV400 Standard', price: '₹1.40 Lakh', features: '150 km Range, USD Front Forks, Removable Battery' },
       { name: 'RV400 BRZ / Stealth', price: '₹1.50 Lakh', features: 'Artificial Exhaust Sounds, MyRevolt App, Geo-Fencing' }
@@ -509,7 +476,6 @@ export const EXTRA_EV_TWO_WHEELERS = [
     condition: 'NEW',
     vehicle_type: '2W',
     fuel_type: 'ELECTRIC',
-    isEvTwoWheeler: true,
     price: 309000,
     max_price: 399000,
     body_type: 'Electric Bike',
@@ -523,6 +489,7 @@ export const EXTRA_EV_TWO_WHEELERS = [
     seating_capacity: '2 Seater',
     city: 'Bhopal',
     state: 'Madhya Pradesh',
+    image_url: 'https://res.cloudinary.com/rtgqlxoa/image/upload/v1796897502/ultraviolette-f77-mach-2-std-supersonic-silver1742896201550',
     variants: [
       { name: 'F77 Mach 2 Standard (7.1 kWh)', price: '₹3.09 Lakh', features: '211 km Range, Dual-Channel ABS, 3 Riding Modes' },
       { name: 'F77 Mach 2 Recon (10.3 kWh)', price: '₹3.99 Lakh', features: '323 km IDC Range, 10-Level Regen, Traction Control & Violette AI' }
@@ -532,6 +499,39 @@ export const EXTRA_EV_TWO_WHEELERS = [
       { name: 'Supersonic Silver', hex: '#94A3B8' },
       { name: 'Stealth Grey', hex: '#334155' },
       { name: 'Afterburner Yellow', hex: '#EAB308' }
+    ]
+  },
+  {
+    id: 'ola-s1-pro',
+    brand: 'Ola',
+    title: 'S1 Pro',
+    condition: 'NEW',
+    vehicle_type: '2W',
+    fuel_type: 'ELECTRIC',
+    price: 130000,
+    max_price: 155000,
+    body_type: 'Electric Scooter',
+    sub_category: 'Electric Scooter',
+    mileage: '176 km (Claimed Range)',
+    top_speed: '117 km/h',
+    battery: '4 kWh Li-ion',
+    charging_time: '4.5 hrs (0-80%)',
+    engine: '11 kW Mid-Drive IPM',
+    transmission: 'Automatic',
+    seating_capacity: '2 Seater',
+    city: 'Bhopal',
+    state: 'Madhya Pradesh',
+    image_url: '',
+    variants: [
+      { name: 'S1 Pro (3 kWh)', price: '₹1.30 Lakh', features: '176 km Range, MoveOS 5, Hyper & Sport Riding Modes' },
+      { name: 'S1 Pro (4 kWh)', price: '₹1.45 Lakh', features: '195 km Range, Dual Disc Brakes, Cruise Control' },
+      { name: 'S1 Pro+ (4 kWh)', price: '₹1.55 Lakh', features: 'Dual-Channel ABS, 117 km/h Top Speed, Built-in Maps' }
+    ],
+    colors: [
+      { name: 'Jet Black', hex: '#09090B' },
+      { name: 'Stellar Blue', hex: '#2563EB' },
+      { name: 'Porcelain White', hex: '#F8FAFC' },
+      { name: 'Industrial Silver', hex: '#9CA3AF' }
     ]
   }
 ];

@@ -5,8 +5,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Search,
-  Zap,
-  Bike
+  Zap
 } from 'lucide-react';
 import {
   EXTRA_TWO_WHEELERS,
@@ -112,6 +111,7 @@ export default function Home() {
 
   const filteredEvBikes = useMemo(() => {
     return EXTRA_EV_TWO_WHEELERS.filter((v) => {
+      if (!resolveVehicleImage(v) || brokenIds[v.id]) return false;
       const matchesTab =
         evBikeFilter === 'ALL' ||
         (v.body_type || '').toLowerCase() === evBikeFilter.toLowerCase();
@@ -119,7 +119,7 @@ export default function Home() {
         !searchQuery || `${v.brand} ${v.title}`.toLowerCase().includes(searchQuery.toLowerCase());
       return matchesTab && matchesSearch;
     });
-  }, [evBikeFilter, searchQuery]);
+  }, [evBikeFilter, searchQuery, brokenIds]);
 
   const formatPrice = (price, maxPrice) => {
     if (!price) return 'Price on Request';
@@ -154,7 +154,7 @@ export default function Home() {
             <Search className="w-5 h-5 text-gray-400 absolute left-4 top-3.5" />
             <input
               type="text"
-              placeholder="Search by car, bike or EV name (e.g. Scorpio, Ather Rizta, Ola S1 Pro, Nexon EV)..."
+              placeholder="Search by car, bike or EV name (e.g. Scorpio, Ather Rizta, Revolt RV400, Nexon EV)..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full pl-11 pr-4 py-3 text-sm bg-gray-50 border border-gray-200 rounded-2xl focus:outline-none focus:border-orange-500 focus:bg-white transition shadow-xs font-medium"
@@ -362,7 +362,7 @@ export default function Home() {
             <div className="flex items-center gap-1.5 bg-gray-200/60 p-1 rounded-xl text-xs font-semibold overflow-x-auto scrollbar-none">
               {[
                 { label: 'ALL', key: 'ALL' },
-                { label: 'Budget (Under ₹15L)', key: 'Budget EV' },
+                { label: 'Budget (<₹15L)', key: 'Budget EV' },
                 { label: 'Mid Budget', key: 'Mid Budget' },
                 { label: 'Premium', key: 'Premium EV' },
                 { label: 'Luxury', key: 'Luxury EV' },
@@ -454,7 +454,7 @@ export default function Home() {
           </div>
         </section>
 
-        {/* 4. ELECTRIC 2-WHEELERS (EXACT EV CARS CARD DESIGN) */}
+        {/* 4. ELECTRIC 2-WHEELERS (WITH CLOUDINARY IMAGES) */}
         <section className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div>
@@ -512,19 +512,12 @@ export default function Home() {
                     className="w-72 sm:w-80 flex-shrink-0 bg-white rounded-2xl border border-gray-100 shadow-xs hover:shadow-md transition duration-200 overflow-hidden flex flex-col justify-between cursor-pointer"
                   >
                     <div className="relative w-full h-44 bg-gray-50 flex items-center justify-center p-3 border-b border-gray-100">
-                      {evBikeImage && !brokenIds[evBike.id] ? (
-                        <img
-                          src={evBikeImage}
-                          alt={evBike.title}
-                          onError={() => markImageBroken(evBike.id)}
-                          className="w-full h-full object-contain hover:scale-105 transition duration-300"
-                        />
-                      ) : (
-                        <div className="flex flex-col items-center justify-center text-gray-400 gap-1.5">
-                          <Bike className="w-8 h-8 text-emerald-500/60" />
-                          <span className="text-[11px] font-semibold">Upload Image in Cloudinary</span>
-                        </div>
-                      )}
+                      <img
+                        src={evBikeImage}
+                        alt={evBike.title}
+                        onError={() => markImageBroken(evBike.id)}
+                        className="w-full h-full object-contain hover:scale-105 transition duration-300"
+                      />
                     </div>
 
                     <div className="p-4 flex-1 flex flex-col justify-between space-y-3">

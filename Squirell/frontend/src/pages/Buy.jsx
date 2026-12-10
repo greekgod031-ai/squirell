@@ -95,9 +95,9 @@ export default function Buy() {
 
   const filteredVehicles = useMemo(() => {
     return allVehicles.filter((v) => {
-      if (!v.isEvTwoWheeler) {
-        const imgUrl = getVehicleImage(v);
-        if (!imgUrl || brokenIds[v.id]) return false;
+      const imgUrl = getVehicleImage(v);
+      if (!imgUrl || brokenIds[v.id]) {
+        return false;
       }
 
       if (conditionFilter !== 'ALL' && (v.condition || 'NEW').toUpperCase() !== conditionFilter.toUpperCase()) {
@@ -352,19 +352,12 @@ export default function Buy() {
                   className="bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition duration-200 overflow-hidden flex flex-col justify-between cursor-pointer group"
                 >
                   <div className="relative w-full h-44 bg-gray-50 flex items-center justify-center p-3 border-b border-gray-100">
-                    {displayImage && !brokenIds[vehicle.id] ? (
-                      <img
-                        src={displayImage}
-                        alt={vehicle.title}
-                        onError={() => markImageBroken(vehicle.id)}
-                        className="w-full h-full object-contain group-hover:scale-105 transition duration-300"
-                      />
-                    ) : (
-                      <div className="flex flex-col items-center justify-center text-gray-400 gap-1">
-                        <Bike className="w-7 h-7 text-emerald-500/60" />
-                        <span className="text-[11px] font-semibold">Upload Image in Cloudinary</span>
-                      </div>
-                    )}
+                    <img
+                      src={displayImage}
+                      alt={vehicle.title}
+                      onError={() => markImageBroken(vehicle.id)}
+                      className="w-full h-full object-contain group-hover:scale-105 transition duration-300"
+                    />
                   </div>
 
                   <div className="p-4 space-y-2">
