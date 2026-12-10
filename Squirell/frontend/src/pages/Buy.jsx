@@ -8,9 +8,16 @@ import {
   Sparkles,
   History,
   X,
-  ChevronRight
+  ChevronRight,
+  Zap,
+  Gauge,
+  Battery
 } from 'lucide-react';
-import { EXTRA_TWO_WHEELERS, resolveVehicleImage } from '../data/extraTwoWheelers';
+import {
+  EXTRA_TWO_WHEELERS,
+  EXTRA_EV_TWO_WHEELERS,
+  resolveVehicleImage
+} from '../data/extraTwoWheelers';
 
 export default function Buy() {
   const navigate = useNavigate();
@@ -23,6 +30,7 @@ export default function Buy() {
   };
 
   const getVehicleImage = (vehicle) => {
+    if (vehicle.noImageNeeded) return '';
     return (
       resolveVehicleImage(vehicle) ||
       (vehicle.images && vehicle.images.length > 0
@@ -88,18 +96,21 @@ export default function Buy() {
     setShowWizard(true);
   };
 
-  // Combined Inventory: Database + Central Extra 2-Wheelers
+  // Combined Inventory: Database + Petrol 2W + 10 Electric 2W
   const allVehicles = useMemo(() => {
-    return [...vehicles, ...EXTRA_TWO_WHEELERS];
+    return [...vehicles, ...EXTRA_TWO_WHEELERS, ...EXTRA_EV_TWO_WHEELERS];
   }, [vehicles]);
 
-  // Filter Logic (Strictly hides vehicles with missing or broken images)
+  // Filter Logic (Strictly hides vehicles with missing/broken images, except full-info EV 2W)
   const filteredVehicles = useMemo(() => {
     return allVehicles.filter((v) => {
-      const imgUrl = getVehicleImage(v);
-      if (!imgUrl || brokenIds[v.id]) {
-        return false;
+      if (!v.noImageNeeded) {
+        const imgUrl = getVehicleImage(v);
+        if (!imgUrl || brokenIds[v.id]) {
+          return false;
+        }
       }
+
       if (conditionFilter !== 'ALL' && (v.condition || 'NEW').toUpperCase() !== conditionFilter.toUpperCase()) {
         return false;
       }
@@ -246,13 +257,13 @@ export default function Buy() {
                       <Bike className="w-5 h-5" />
                     </div>
                     <div>
-                      <h3 className="font-extrabold text-base text-gray-900">Bikes (2-Wheeler)</h3>
+                      <h3 className="font-extrabold text-base text-gray-900">Bikes & Scooters (2W)</h3>
                       <p className="text-[11px] text-gray-500 mt-1">
-                        High mileage commuter & sporty motorcycles
+                        Petrol & Electric scooters and motorcycles
                       </p>
                     </div>
                     <div className="flex items-center text-xs font-bold text-orange-600 pt-1">
-                      <span>View Bikes</span>
+                      <span>View 2-Wheelers</span>
                       <ChevronRight className="w-4 h-4 ml-0.5 group-hover:translate-x-1 transition" />
                     </div>
                   </div>
@@ -310,7 +321,7 @@ export default function Buy() {
             >
               <option value="ALL">All Categories</option>
               <option value="4W">Car (4-Wheeler)</option>
-              <option value="2W">Bike (2-Wheeler)</option>
+              <option value="2W">Bike & Scooter (2W)</option>
             </select>
 
             <select
@@ -351,6 +362,66 @@ export default function Buy() {
             {filteredVehicles.map((vehicle) => {
               const displayImage = getVehicleImage(vehicle);
 
+              // Full-info spec card for EV 2-Wheelers without image
+              if (vehicle.noImageNeeded) {
+                return (
+                  <div
+                    key={vehicle.id}
+                    onClick={() => navigate(`/vehicle/${vehicle.id}`)}
+                    className="bg-white rounded-2xl border border-emerald-100 shadow-sm hover:shadow-md transition duration-200 overflow-hidden flex flex-col justify-between cursor-pointer group p-5 space-y-4"
+                  >
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200/70 px-2.5 py-0.5 rounded-full uppercase tracking-wider">
+                          {vehicle.body_type}
+                        </span>
+                        <span className="text-[10px] font-semibold text-gray-400">
+                          {vehicle.city || 'Bhopal'}
+                        </span>
+                      </div>
+
+                      <h3 className="font-black text-base text-gray-900 group-hover:text-emerald-600 transition pt-1">
+                        {vehicle.brand} {vehicle.title}
+                      </h3>
+                      <p className="text-[11px] font-medium text-gray-500">
+                        {vehicle.sub_category}
+                      </p>
+
+                      <div className="text-base font-extrabold text-gray-900 pt-1">
+                        ₹{Number(vehicle.price || 0).toLocaleString('en-IN')}
+                        <span className="text-[10px] font-normal text-gray-400 ml-1">onwards</span>
+                      </div>
+                    </div>
+
+                    <div className="bg-gray-50 rounded-xl p-3 border border-gray-100 space-y-1.5 text-[11px]">
+                      <div className="flex items-center justify-between">
+                        <span className="text-gray-500 flex items-center gap-1">
+                          <Battery className="w-3.5 h-3.5 text-emerald-600" /> Range
+                        </span>
+                        <span className="font-bold text-gray-900">
+                          {vehicle.mileage.replace(' (Claimed Range)', '')}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-gray-500 flex items-center gap-1">
+                          <Gauge className="w-3.5 h-3.5 text-orange-500" /> Top Speed
+                        </span>
+                        <span className="font-bold text-gray-900">{vehicle.top_speed}</span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-gray-500 flex items-center gap-1">
+                          <Zap className="w-3.5 h-3.5 text-blue-500" /> Battery
+                        </span>
+                        <span className="font-bold text-gray-900 truncate max-w-[120px]">
+                          {vehicle.battery}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                );
+              }
+
+              // Standard image card for vehicles with verified photos
               return (
                 <div
                   key={vehicle.id}

@@ -5,9 +5,15 @@ import {
   ChevronLeft,
   ChevronRight,
   Search,
-  Zap
+  Zap,
+  Gauge,
+  Battery
 } from 'lucide-react';
-import { EXTRA_TWO_WHEELERS, resolveVehicleImage } from '../data/extraTwoWheelers';
+import {
+  EXTRA_TWO_WHEELERS,
+  EXTRA_EV_TWO_WHEELERS,
+  resolveVehicleImage
+} from '../data/extraTwoWheelers';
 
 export default function Home() {
   const navigate = useNavigate();
@@ -16,14 +22,16 @@ export default function Home() {
   const [searchQuery, setSearchQuery] = useState('');
   const [brokenIds, setBrokenIds] = useState({});
 
-  // 3 Independent Slider References
+  // 4 Independent Slider References
   const carsRef = useRef(null);
   const bikesRef = useRef(null);
   const evsRef = useRef(null);
+  const evBikesRef = useRef(null);
 
   // Filter States
   const [carFilter, setCarFilter] = useState('ALL');
   const [evCategory, setEvCategory] = useState('ALL');
+  const [evBikeFilter, setEvBikeFilter] = useState('ALL');
 
   const markImageBroken = (id) => {
     setBrokenIds((prev) => (prev[id] ? prev : { ...prev, [id]: true }));
@@ -57,15 +65,19 @@ export default function Home() {
     );
   }, [vehicles]);
 
-  // 2. POPULAR 2-WHEELERS (DATABASE 2W + EXTRA PETROL SCOOTERS)
+  // 2. POPULAR 2-WHEELERS (PETROL SCOOTERS & BIKES)
   const popularBikes = useMemo(() => {
-    const apiBikes = vehicles.filter((v) => v.vehicle_type === '2W');
+    const apiBikes = vehicles.filter(
+      (v) => v.vehicle_type === '2W' && v.fuel_type !== 'ELECTRIC'
+    );
     return [...apiBikes, ...EXTRA_TWO_WHEELERS];
   }, [vehicles]);
 
-  // 3. EV CARS (ELECTRIC VEHICLES ONLY)
+  // 3. EV CARS (ELECTRIC 4-WHEELERS ONLY)
   const evCars = useMemo(() => {
-    return vehicles.filter((v) => v.fuel_type === 'ELECTRIC');
+    return vehicles.filter(
+      (v) => v.fuel_type === 'ELECTRIC' && v.vehicle_type !== '2W'
+    );
   }, [vehicles]);
 
   // Filtered Popular Cars (Hide missing or broken images)
@@ -80,7 +92,7 @@ export default function Home() {
     });
   }, [popularIceCars, carFilter, searchQuery, brokenIds]);
 
-  // Filtered Bikes (Hide missing or broken images)
+  // Filtered Petrol Bikes (Hide missing or broken images)
   const filteredBikes = useMemo(() => {
     return popularBikes.filter((v) => {
       if (!resolveVehicleImage(v) || brokenIds[v.id]) return false;
@@ -90,7 +102,7 @@ export default function Home() {
     });
   }, [popularBikes, searchQuery, brokenIds]);
 
-  // Filtered EVs (Hide missing or broken images)
+  // Filtered EV Cars (Hide missing or broken images)
   const filteredEvs = useMemo(() => {
     return evCars.filter((v) => {
       if (!resolveVehicleImage(v) || brokenIds[v.id]) return false;
@@ -106,6 +118,18 @@ export default function Home() {
       return matchesTab && matchesSearch;
     });
   }, [evCars, evCategory, searchQuery, brokenIds]);
+
+  // Filtered Electric 2-Wheelers (Full info cards without image)
+  const filteredEvBikes = useMemo(() => {
+    return EXTRA_EV_TWO_WHEELERS.filter((v) => {
+      const matchesTab =
+        evBikeFilter === 'ALL' ||
+        (v.body_type || '').toLowerCase() === evBikeFilter.toLowerCase();
+      const matchesSearch =
+        !searchQuery || `${v.brand} ${v.title}`.toLowerCase().includes(searchQuery.toLowerCase());
+      return matchesTab && matchesSearch;
+    });
+  }, [evBikeFilter, searchQuery]);
 
   const formatPrice = (price, maxPrice) => {
     if (!price) return 'Price on Request';
@@ -142,7 +166,7 @@ export default function Home() {
             <Search className="w-5 h-5 text-gray-400 absolute left-4 top-3.5" />
             <input
               type="text"
-              placeholder="Search by car, bike or EV name (e.g. Scorpio, Nexon EV, Activa, BMW i4)..."
+              placeholder="Search by car, bike or EV name (e.g. Scorpio, Ather Rizta, Ola S1 Pro, Nexon EV)..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full pl-11 pr-4 py-3 text-sm bg-gray-50 border border-gray-200 rounded-2xl focus:outline-none focus:border-orange-500 focus:bg-white transition shadow-xs font-medium"
@@ -443,6 +467,135 @@ export default function Home() {
 
             <button
               onClick={() => scrollSlider(evsRef, 320)}
+              className="absolute -right-3 top-1/2 -translate-y-1/2 z-10 w-9 h-9 bg-white border border-gray-200 shadow-md rounded-full flex items-center justify-center text-gray-700 hover:bg-gray-50 transition cursor-pointer"
+            >
+              <ChevronRight className="w-5 h-5" />
+            </button>
+          </div>
+        </section>
+
+        {/* ============================================================== */}
+        {/* 4. ELECTRIC 2-WHEELERS (FULL INFO CARDS WITHOUT IMAGE)         */}
+        {/* ============================================================== */}
+        <section className="space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div>
+              <div className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-600 bg-emerald-50 px-2.5 py-0.5 rounded-full mb-1">
+                <Zap className="w-3.5 h-3.5 fill-emerald-600" /> Zero Emission 2W
+              </div>
+              <h2 className="text-2xl font-black text-gray-900 tracking-tight">
+                Electric 2-Wheelers
+              </h2>
+              <p className="text-xs sm:text-sm text-gray-500 mt-0.5">
+                Top 10 electric scooters & bikes with claimed range, top speed, and battery specs
+              </p>
+            </div>
+
+            <div className="flex items-center gap-1.5 bg-gray-200/60 p-1 rounded-xl text-xs font-semibold overflow-x-auto scrollbar-none">
+              {[
+                { label: 'ALL (10)', key: 'ALL' },
+                { label: 'Electric Scooters', key: 'Electric Scooter' },
+                { label: 'Electric Bikes', key: 'Electric Bike' },
+              ].map((tab) => (
+                <button
+                  key={tab.key}
+                  onClick={() => setEvBikeFilter(tab.key)}
+                  className={`px-3 py-1.5 rounded-lg transition whitespace-nowrap ${
+                    evBikeFilter === tab.key
+                      ? 'bg-gray-900 text-white shadow-xs'
+                      : 'text-gray-600 hover:text-gray-900'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="relative group">
+            <button
+              onClick={() => scrollSlider(evBikesRef, -320)}
+              className="absolute -left-3 top-1/2 -translate-y-1/2 z-10 w-9 h-9 bg-white border border-gray-200 shadow-md rounded-full flex items-center justify-center text-gray-700 hover:bg-gray-50 transition cursor-pointer"
+            >
+              <ChevronLeft className="w-5 h-5" />
+            </button>
+
+            <div
+              ref={evBikesRef}
+              className="flex gap-5 overflow-x-auto scroll-smooth pb-3 pt-1 scrollbar-none"
+              style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+            >
+              {filteredEvBikes.map((evBike) => (
+                <div
+                  key={evBike.id}
+                  onClick={() => navigate(`/vehicle/${evBike.id}`)}
+                  className="w-72 sm:w-80 flex-shrink-0 bg-white rounded-2xl border border-gray-100 shadow-xs hover:shadow-md transition duration-200 overflow-hidden flex flex-col justify-between cursor-pointer p-5 space-y-4"
+                >
+                  {/* Top Header & Price */}
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200/70 px-2.5 py-0.5 rounded-full uppercase tracking-wider">
+                        {evBike.body_type}
+                      </span>
+                      <span className="text-[10px] font-semibold text-gray-400">
+                        {evBike.variants?.length || 3} Variants
+                      </span>
+                    </div>
+
+                    <h3 className="font-black text-lg text-gray-900 pt-1">
+                      {evBike.brand} {evBike.title}
+                    </h3>
+                    <p className="text-[11px] font-semibold text-gray-500">
+                      {evBike.sub_category}
+                    </p>
+
+                    <div className="pt-1">
+                      <div className="text-base font-extrabold text-gray-900">
+                        {formatPrice(evBike.price, evBike.max_price)}
+                      </div>
+                      <p className="text-[10px] text-gray-400">Ex-Showroom Price (Bhopal)</p>
+                    </div>
+                  </div>
+
+                  {/* Full Specs Grid (Without Image) */}
+                  <div className="bg-gray-50 rounded-xl p-3 border border-gray-100 space-y-2 text-[11px]">
+                    <div className="flex items-center justify-between">
+                      <span className="text-gray-500 flex items-center gap-1">
+                        <Battery className="w-3.5 h-3.5 text-emerald-600" /> Claimed Range
+                      </span>
+                      <span className="font-bold text-gray-900">
+                        {evBike.mileage.replace(' (Claimed Range)', '')}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-gray-500 flex items-center gap-1">
+                        <Gauge className="w-3.5 h-3.5 text-orange-500" /> Top Speed
+                      </span>
+                      <span className="font-bold text-gray-900">{evBike.top_speed}</span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-gray-500 flex items-center gap-1">
+                        <Zap className="w-3.5 h-3.5 text-blue-500" /> Battery / Motor
+                      </span>
+                      <span className="font-bold text-gray-900 truncate max-w-[130px]">
+                        {evBike.battery}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between pt-1 border-t border-gray-200/70">
+                      <span className="text-gray-500">Charging Time</span>
+                      <span className="font-semibold text-gray-700">{evBike.charging_time}</span>
+                    </div>
+                  </div>
+
+                  <button className="w-full py-2.5 border border-emerald-500 text-emerald-600 hover:bg-emerald-500 hover:text-white rounded-xl text-xs font-bold transition">
+                    View Full Specs & EMI
+                  </button>
+                </div>
+              ))}
+            </div>
+
+            <button
+              onClick={() => scrollSlider(evBikesRef, 320)}
               className="absolute -right-3 top-1/2 -translate-y-1/2 z-10 w-9 h-9 bg-white border border-gray-200 shadow-md rounded-full flex items-center justify-center text-gray-700 hover:bg-gray-50 transition cursor-pointer"
             >
               <ChevronRight className="w-5 h-5" />

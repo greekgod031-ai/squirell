@@ -10,9 +10,16 @@ import {
   Sparkles,
   ShieldCheck,
   Layers,
-  Info
+  Info,
+  Zap,
+  Gauge,
+  Battery
 } from 'lucide-react';
-import { EXTRA_TWO_WHEELERS, resolveVehicleImage } from '../data/extraTwoWheelers';
+import {
+  EXTRA_TWO_WHEELERS,
+  EXTRA_EV_TWO_WHEELERS,
+  resolveVehicleImage
+} from '../data/extraTwoWheelers';
 
 export default function VehicleDetail() {
   const { id } = useParams();
@@ -31,8 +38,9 @@ export default function VehicleDetail() {
   useEffect(() => {
     setLoading(true);
 
-    // 1. Check local extra two wheelers first (Activa, Jupiter, Access, Ntorq)
-    const localVehicle = EXTRA_TWO_WHEELERS.find(
+    // 1. Check local petrol & electric 2-wheelers first
+    const allLocalVehicles = [...EXTRA_TWO_WHEELERS, ...EXTRA_EV_TWO_WHEELERS];
+    const localVehicle = allLocalVehicles.find(
       (v) => String(v.id).toLowerCase() === String(id).toLowerCase()
     );
 
@@ -189,32 +197,74 @@ export default function VehicleDetail() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* LEFT COLUMN */}
           <div className="lg:col-span-7 xl:col-span-7 space-y-6">
-            <div className="bg-white rounded-3xl border border-gray-100 p-8 flex flex-col items-center justify-between min-h-[460px] sm:min-h-[520px] shadow-xs relative overflow-hidden">
-              <div className="w-full flex items-center justify-between text-xs font-bold text-gray-400">
-                <span className="flex items-center gap-1.5 bg-gray-50 px-3 py-1.5 rounded-lg border border-gray-100">
-                  <Camera className="w-4 h-4 text-gray-500" />
-                  {vehicle.brand} {cleanTitle}
-                </span>
-                <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-3 py-1.5 rounded-lg border border-emerald-100">
-                  Verified Studio View
-                </span>
-              </div>
+            {studioImage ? (
+              <div className="bg-white rounded-3xl border border-gray-100 p-8 flex flex-col items-center justify-between min-h-[460px] sm:min-h-[520px] shadow-xs relative overflow-hidden">
+                <div className="w-full flex items-center justify-between text-xs font-bold text-gray-400">
+                  <span className="flex items-center gap-1.5 bg-gray-50 px-3 py-1.5 rounded-lg border border-gray-100">
+                    <Camera className="w-4 h-4 text-gray-500" />
+                    {vehicle.brand} {cleanTitle}
+                  </span>
+                  <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-3 py-1.5 rounded-lg border border-emerald-100">
+                    Verified Studio View
+                  </span>
+                </div>
 
-              <div className="w-full flex-1 flex items-center justify-center p-4 my-auto">
-                {studioImage ? (
+                <div className="w-full flex-1 flex items-center justify-center p-4 my-auto">
                   <img
                     src={studioImage}
                     alt={cleanTitle}
                     className="w-full max-h-[380px] object-contain"
                   />
-                ) : (
-                  <div className="text-center text-gray-400">
-                    <Car className="w-16 h-16 mx-auto mb-2 text-gray-300" />
-                    <span className="text-sm font-semibold">Image Coming Soon</span>
-                  </div>
-                )}
+                </div>
               </div>
-            </div>
+            ) : (
+              /* Full Technical Dossier Card for EV 2-Wheelers without image */
+              <div className="bg-white rounded-3xl border border-emerald-100 p-7 sm:p-8 shadow-xs space-y-6">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-lg border border-emerald-200/70">
+                    <Zap className="w-4 h-4 fill-emerald-600" />
+                    {vehicle.body_type || 'Electric 2-Wheeler'} • Technical Dossier
+                  </span>
+                  <span className="text-xs font-bold text-gray-500 bg-gray-50 px-3 py-1.5 rounded-lg border border-gray-100">
+                    Zero Tailpipe Emissions
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div className="p-4 rounded-2xl bg-emerald-50/60 border border-emerald-100 space-y-1">
+                    <span className="text-xs font-semibold text-emerald-700 flex items-center gap-1.5">
+                      <Battery className="w-4 h-4" /> Claimed Range
+                    </span>
+                    <div className="text-xl font-black text-gray-900">
+                      {(vehicle.mileage || 'N/A').replace(' (Claimed Range)', '')}
+                    </div>
+                    <p className="text-[11px] text-gray-500">IDC Certified Range</p>
+                  </div>
+
+                  <div className="p-4 rounded-2xl bg-orange-50/60 border border-orange-100 space-y-1">
+                    <span className="text-xs font-semibold text-orange-700 flex items-center gap-1.5">
+                      <Gauge className="w-4 h-4" /> Top Speed
+                    </span>
+                    <div className="text-xl font-black text-gray-900">
+                      {vehicle.top_speed || '85 km/h'}
+                    </div>
+                    <p className="text-[11px] text-gray-500">Sport / Warp Mode</p>
+                  </div>
+
+                  <div className="p-4 rounded-2xl bg-blue-50/60 border border-blue-100 space-y-1">
+                    <span className="text-xs font-semibold text-blue-700 flex items-center gap-1.5">
+                      <Zap className="w-4 h-4" /> Battery Pack
+                    </span>
+                    <div className="text-xl font-black text-gray-900">
+                      {vehicle.battery || 'Li-ion Pack'}
+                    </div>
+                    <p className="text-[11px] text-gray-500">
+                      {vehicle.charging_time || 'Fast Charge Ready'}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
 
             {/* KEY SPECIFICATIONS */}
             <div className="bg-white rounded-3xl border border-gray-100 p-6 sm:p-7 shadow-xs space-y-4">
@@ -235,7 +285,7 @@ export default function VehicleDetail() {
                 <div className="p-3.5 rounded-2xl bg-gray-50 border border-gray-100 space-y-1">
                   <span className="text-gray-400 font-medium block">Transmission</span>
                   <span className="font-bold text-gray-900 text-sm block truncate">
-                    {vehicle.transmission || 'Manual'}
+                    {vehicle.transmission || 'Automatic'}
                   </span>
                 </div>
                 <div className="p-3.5 rounded-2xl bg-gray-50 border border-gray-100 space-y-1">
