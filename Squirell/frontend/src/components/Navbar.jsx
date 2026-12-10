@@ -1,9 +1,38 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { MapPin, User, Menu, X } from 'lucide-react';
 
+const LOCATION_STORAGE_KEY = 'squirrel_user_location';
+
 export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [userCity, setUserCity] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(LOCATION_STORAGE_KEY) || 'null');
+      return saved?.city || saved?.title || '';
+    } catch {
+      return '';
+    }
+  });
+
+  useEffect(() => {
+    const syncLocation = (e) => {
+      try {
+        const loc =
+          e?.detail || JSON.parse(localStorage.getItem(LOCATION_STORAGE_KEY) || 'null');
+        setUserCity(loc?.city || loc?.title || '');
+      } catch {
+        setUserCity('');
+      }
+    };
+
+    window.addEventListener('squirrel:locationChanged', syncLocation);
+    window.addEventListener('storage', syncLocation);
+    return () => {
+      window.removeEventListener('squirrel:locationChanged', syncLocation);
+      window.removeEventListener('storage', syncLocation);
+    };
+  }, []);
 
   const navLinkClass = ({ isActive }) =>
     isActive
@@ -22,9 +51,15 @@ export default function Navbar() {
           <Link to="/" className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">
             Squirrel
           </Link>
-          <button className="flex items-center gap-1 text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-900 border-l border-slate-200 pl-3 sm:pl-5">
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new Event('squirrel:openLocationModal'))}
+            className="flex items-center gap-1.5 text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-900 border-l border-slate-200 pl-3 sm:pl-5 cursor-pointer"
+          >
             <MapPin className="w-4 h-4 text-emerald-600 shrink-0" />
-            <span>Select Location</span>
+            <span className={userCity ? 'font-semibold text-slate-900' : ''}>
+              {userCity || 'Select Location'}
+            </span>
           </button>
         </div>
 
