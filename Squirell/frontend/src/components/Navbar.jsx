@@ -8,7 +8,7 @@ export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [userCity, setUserCity] = useState(() => {
     try {
-      const saved = JSON.parse(localStorage.getItem(LOCATION_STORAGE_KEY) || 'null');
+      const saved = JSON.parse(sessionStorage.getItem(LOCATION_STORAGE_KEY) || 'null');
       return saved?.city || saved?.title || '';
     } catch {
       return '';
@@ -17,20 +17,13 @@ export default function Navbar() {
 
   useEffect(() => {
     const syncLocation = (e) => {
-      try {
-        const loc =
-          e?.detail || JSON.parse(localStorage.getItem(LOCATION_STORAGE_KEY) || 'null');
-        setUserCity(loc?.city || loc?.title || '');
-      } catch {
-        setUserCity('');
-      }
+      const loc = e && 'detail' in e ? e.detail : null;
+      setUserCity(loc?.city || loc?.title || '');
     };
 
     window.addEventListener('squirrel:locationChanged', syncLocation);
-    window.addEventListener('storage', syncLocation);
     return () => {
       window.removeEventListener('squirrel:locationChanged', syncLocation);
-      window.removeEventListener('storage', syncLocation);
     };
   }, []);
 

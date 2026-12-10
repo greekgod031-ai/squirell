@@ -12,9 +12,15 @@ export default function LocationPromptModal() {
   const [results, setResults] = useState([]);
   const [searching, setSearching] = useState(false);
 
-  // Website khulte hi popup dikhane ke liye (agar pehle se saved/dismissed nahi hai)
+  // Purana stale localStorage clear karke fresh session check karein
   useEffect(() => {
-    const saved = localStorage.getItem(LOCATION_STORAGE_KEY);
+    try {
+      localStorage.removeItem(LOCATION_STORAGE_KEY);
+    } catch {
+      // Ignore
+    }
+
+    const saved = sessionStorage.getItem(LOCATION_STORAGE_KEY);
     const dismissed = sessionStorage.getItem(PROMPT_DISMISSED_KEY);
     if (!saved && !dismissed) {
       const timer = setTimeout(() => setIsOpen(true), 400);
@@ -107,7 +113,7 @@ export default function LocationPromptModal() {
 
   const saveAndClose = (loc) => {
     try {
-      localStorage.setItem(LOCATION_STORAGE_KEY, JSON.stringify(loc));
+      sessionStorage.setItem(LOCATION_STORAGE_KEY, JSON.stringify(loc));
       sessionStorage.removeItem(PROMPT_DISMISSED_KEY);
     } catch {
       // Ignore storage errors
@@ -116,12 +122,16 @@ export default function LocationPromptModal() {
     setIsOpen(false);
   };
 
+  // Don't Allow dabane par location clear hokar wapas 'Select Location' ho jayegi
   const handleDontAllow = () => {
     try {
+      localStorage.removeItem(LOCATION_STORAGE_KEY);
+      sessionStorage.removeItem(LOCATION_STORAGE_KEY);
       sessionStorage.setItem(PROMPT_DISMISSED_KEY, 'true');
     } catch {
       // Ignore storage errors
     }
+    window.dispatchEvent(new CustomEvent('squirrel:locationChanged', { detail: null }));
     setIsOpen(false);
   };
 
@@ -230,7 +240,7 @@ export default function LocationPromptModal() {
         setDetecting(false);
         setError('Location access denied hai. Neeche apna city, town, ya PIN search karein.');
       },
-      { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 }
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
     );
   };
 

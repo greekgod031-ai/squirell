@@ -14,9 +14,6 @@ import {
 
 const LOCATION_STORAGE_KEY = 'squirrel_user_location';
 
-// Future mein jab aapke service centres live honge, ya toh backend API (/api/service-centers/)
-// se aayenge ya aap yahan directly add kar sakte hain:
-// { id: 1, name: '...', address: '...', lat: 23.2599, lng: 77.4126, phone: '...', hours: '...' }
 const SERVICE_CENTERS = [];
 
 function calculateDistanceKm(lat1, lon1, lat2, lon2) {
@@ -38,7 +35,7 @@ function calculateDistanceKm(lat1, lon1, lat2, lon2) {
 export default function Service() {
   const [userLocation, setUserLocation] = useState(() => {
     try {
-      const saved = localStorage.getItem(LOCATION_STORAGE_KEY);
+      const saved = sessionStorage.getItem(LOCATION_STORAGE_KEY);
       return saved ? JSON.parse(saved) : null;
     } catch {
       return null;
@@ -56,26 +53,23 @@ export default function Service() {
   const persistLocation = (loc) => {
     setUserLocation(loc);
     try {
-      localStorage.setItem(LOCATION_STORAGE_KEY, JSON.stringify(loc));
+      sessionStorage.setItem(LOCATION_STORAGE_KEY, JSON.stringify(loc));
     } catch {
       // Ignore storage errors
     }
     window.dispatchEvent(new CustomEvent('squirrel:locationChanged', { detail: loc }));
   };
 
-  // Sync if user allowed location from startup popup
   useEffect(() => {
     const onLocationChanged = (e) => {
-      if (e.detail) {
-        setUserLocation(e.detail);
-        setSelectedCenter(null);
-      }
+      const loc = e && 'detail' in e ? e.detail : null;
+      setUserLocation(loc);
+      setSelectedCenter(null);
     };
     window.addEventListener('squirrel:locationChanged', onLocationChanged);
     return () => window.removeEventListener('squirrel:locationChanged', onLocationChanged);
   }, []);
 
-  // Fetch real service centers from backend API when available
   useEffect(() => {
     axios
       .get('https://squirell-oucd.onrender.com/api/service-centers/')
@@ -88,7 +82,6 @@ export default function Service() {
       });
   }, []);
 
-  // All-India street / town / village / city / PIN code search
   useEffect(() => {
     const q = searchText.trim();
     if (q.length < 2) {
@@ -153,7 +146,6 @@ export default function Service() {
     return () => clearTimeout(timer);
   }, [searchText]);
 
-  // Fetch Live GPS + Street/Town/City reverse geocoding across India
   const handleDetectLocation = () => {
     if (!navigator.geolocation) {
       setLocationError('Geolocation is not supported by your browser.');
@@ -218,7 +210,7 @@ export default function Service() {
             title: 'Current Location',
             subtitle: `${lat.toFixed(4)}, ${lng.toFixed(4)}`,
             fullLabel: `${lat.toFixed(4)}, ${lng.toFixed(4)}`,
-            city: '',
+            city: 'Current Location',
             state: ''
           });
         } finally {
@@ -233,11 +225,10 @@ export default function Service() {
           setLocationError('Unable to fetch GPS. Search your city, town, or PIN code below.');
         }
       },
-      { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 }
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
     );
   };
 
-  // Combine real service centers & sort nearest to user's GPS
   const nearestCenters = useMemo(() => {
     const all = [...apiCenters, ...SERVICE_CENTERS];
     const withDist = all.map((c) => {
@@ -286,7 +277,6 @@ export default function Service() {
   return (
     <div className="min-h-[75vh] px-4 py-12 bg-slate-50">
       <div className="max-w-5xl mx-auto space-y-8">
-        {/* TOP LOCATION PICKER BAR (ALL INDIA: METRO TO SMALL STREET/TOWN) */}
         <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
@@ -306,7 +296,6 @@ export default function Service() {
             </button>
           </div>
 
-          {/* Search Input */}
           <div className="relative">
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
             <input
@@ -358,7 +347,6 @@ export default function Service() {
           )}
         </div>
 
-        {/* WHEN REAL SERVICE CENTERS EXIST -> SHOW NEAREST LIST + NAVIGATION MAP */}
         {nearestCenters.length > 0 ? (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             <div className="lg:col-span-5 space-y-3">
@@ -441,7 +429,6 @@ export default function Service() {
             </div>
           </div>
         ) : (
-          /* NO SERVICE CENTRES YET -> CLEAN COMING SOON CARD + LIVE LOCATION MAP */
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
             <div
               className={`${
