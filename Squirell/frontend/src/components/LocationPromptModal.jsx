@@ -1,46 +1,43 @@
 import React, { useState, useEffect } from 'react';
 import { MapPin, Navigation, Search, X } from 'lucide-react';
-import {
-  getSavedLocation,
-  isPromptDismissed,
-  dismissLocationPrompt,
-  detectGpsLocation,
-  searchLocations,
-  saveUserLocation
-} from '../utils/locationService';
+
+const LOCATION_STORAGE_KEY = 'squirrel_user_location';
+const PROMPT_DISMISSED_KEY = 'squirrel_location_prompt_dismissed';
 
 export default function LocationPromptModal() {
   const [isOpen, setIsOpen] = useState(false);
-  const [showManualSearch, setShowManualSearch] = useState(false);
+  const [detecting, setDetecting] = useState(false);
+  const [error, setError] = useState('');
   const [query, setQuery] = useState('');
   const [results, setResults] = useState([]);
   const [searching, setSearching] = useState(false);
-  const [detecting, setDetecting] = useState(false);
-  const [error, setError] = useState('');
 
-  // Ask right after opening the website if location is not saved & not dismissed
+  // Website khulte hi popup dikhane ke liye (agar pehle se saved/dismissed nahi hai)
   useEffect(() => {
-    const existing = getSavedLocation();
-    if (!existing && !isPromptDismissed()) {
+    const saved = localStorage.getItem(LOCATION_STORAGE_KEY);
+    const dismissed = sessionStorage.getItem(PROMPT_DISMISSED_KEY);
+    if (!saved && !dismissed) {
       const timer = setTimeout(() => setIsOpen(true), 400);
       return () => clearTimeout(timer);
     }
   }, []);
 
-  // Allow any button in the app to reopen this modal via custom event
+  // Top Navbar ke location button par click karne se popup kholne ke liye
   useEffect(() => {
-    const handleOpenRequest = () => {
+    const handleOpen = () => {
       setError('');
+      setQuery('');
+      setResults([]);
       setIsOpen(true);
     };
-    window.addEventListener('squirrel:openLocationModal', handleOpenRequest);
-    return () =>
-      window.removeEventListener('squirrel:openLocationModal', handleOpenRequest);
+    window.addEventListener('squirrel:openLocationModal', handleOpen);
+    return () => window.removeEventListener('squirrel:openLocationModal', handleOpen);
   }, []);
 
-  // Debounced All-India search
+  // All-India city / town / street / PIN search
   useEffect(() => {
-    if (query.trim().length < 2) {
+    const clean = query.trim();
+    if (clean.length < 2) {
       setResults([]);
       return;
     }
@@ -48,8 +45,54 @@ export default function LocationPromptModal() {
     const timer = setTimeout(async () => {
       setSearching(true);
       try {
-        const list = await searchLocations(query);
-        setResults(list);
+        const res = await fetch(
+          `https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=in&addressdetails=1&limit=6&q=${encodeURIComponent(
+            clean
+          )}`
+        );
+        const items = await res.json();
+        if (!Array.isArray(items)) {
+          setResults([]);
+          return;
+        }
+
+        const mapped = items.map((item) => {
+          const addr = item.address || {};
+          const streetOrArea =
+            addr.suburb ||
+            addr.neighbourhood ||
+            addr.road ||
+            addr.residential ||
+            addr.hamlet ||
+            '';
+          const cityOrTown =
+            addr.city ||
+            addr.town ||
+            addr.village ||
+            addr.municipality ||
+            addr.state_district ||
+            addr.county ||
+            '';
+          const state = addr.state || '';
+          const resolvedCity = cityOrTown || item.name || clean;
+          const title = streetOrArea || resolvedCity;
+          const fullLabel =
+            streetOrArea && cityOrTown && streetOrArea !== cityOrTown
+              ? `${streetOrArea}, ${cityOrTown}`
+              : resolvedCity;
+
+          return {
+            lat: Number(item.lat),
+            lng: Number(item.lon),
+            title,
+            subtitle: item.display_name || [cityOrTown, state].filter(Boolean).join(', '),
+            fullLabel,
+            city: resolvedCity,
+            state
+          };
+        });
+
+        setResults(mapped);
       } catch {
         setResults([]);
       } finally {
@@ -62,132 +105,223 @@ export default function LocationPromptModal() {
 
   if (!isOpen) return null;
 
-  const handleAllow = async () => {
-    setDetecting(true);
-    setError('');
+  const saveAndClose = (loc) => {
     try {
-      await detectGpsLocation();
-      setIsOpen(false);
-    } catch (err) {
-      setError(err.message);
-      setShowManualSearch(true);
-    } finally {
-      setDetecting(false);
+      localStorage.setItem(LOCATION_STORAGE_KEY, JSON.stringify(loc));
+      sessionStorage.removeItem(PROMPT_DISMISSED_KEY);
+    } catch {
+      // Ignore storage errors
     }
+    window.dispatchEvent(new CustomEvent('squirrel:locationChanged', { detail: loc }));
+    setIsOpen(false);
   };
 
   const handleDontAllow = () => {
-    dismissLocationPrompt();
+    try {
+      sessionStorage.setItem(PROMPT_DISMISSED_KEY, 'true');
+    } catch {
+      // Ignore storage errors
+    }
     setIsOpen(false);
   };
 
-  const handleSelectPlace = (loc) => {
-    saveUserLocation(loc);
-    setIsOpen(false);
+  const handleAllow = () => {
+    if (!navigator.geolocation) {
+      setError('Aapke browser mein GPS location supported nahi hai.');
+      return;
+    }
+
+    setDetecting(true);
+    setError('');
+
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+
+        // 1. Primary: OpenStreetMap Nominatim (Metro cities se lekar small town/village/street tak)
+        try {
+          const res = await fetch(
+            `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`
+          );
+          if (res.ok) {
+            const data = await res.json();
+            const addr = data.address || {};
+
+            const streetOrArea =
+              addr.suburb ||
+              addr.neighbourhood ||
+              addr.road ||
+              addr.residential ||
+              addr.hamlet ||
+              '';
+            const cityOrTown =
+              addr.city ||
+              addr.town ||
+              addr.village ||
+              addr.municipality ||
+              addr.state_district ||
+              addr.county ||
+              '';
+            const state = addr.state || '';
+            const resolvedCity = cityOrTown || streetOrArea;
+
+            if (resolvedCity) {
+              const title = streetOrArea || resolvedCity;
+              const fullLabel =
+                streetOrArea && cityOrTown && streetOrArea !== cityOrTown
+                  ? `${streetOrArea}, ${cityOrTown}`
+                  : resolvedCity;
+
+              saveAndClose({
+                lat,
+                lng,
+                title,
+                subtitle: [cityOrTown !== title ? cityOrTown : '', state]
+                  .filter(Boolean)
+                  .join(', '),
+                fullLabel,
+                city: resolvedCity,
+                state
+              });
+              setDetecting(false);
+              return;
+            }
+          }
+        } catch {
+          // Backup geocoder par jayenge
+        }
+
+        // 2. Backup: BigDataCloud Reverse Geocode
+        try {
+          const backupRes = await fetch(
+            `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=en`
+          );
+          const data = await backupRes.json();
+          const area = data.locality || '';
+          const city = data.city || data.principalSubdivision || '';
+          const state = data.principalSubdivision || '';
+          const resolvedCity = city || area || 'Current Location';
+
+          saveAndClose({
+            lat,
+            lng,
+            title: area || resolvedCity,
+            subtitle: [city && city !== area ? city : '', state].filter(Boolean).join(', '),
+            fullLabel: area && city && area !== city ? `${area}, ${city}` : resolvedCity,
+            city: resolvedCity,
+            state
+          });
+        } catch {
+          saveAndClose({
+            lat,
+            lng,
+            title: 'Current Location',
+            subtitle: `${lat.toFixed(4)}, ${lng.toFixed(4)}`,
+            fullLabel: `${lat.toFixed(4)}, ${lng.toFixed(4)}`,
+            city: 'Current Location',
+            state: ''
+          });
+        } finally {
+          setDetecting(false);
+        }
+      },
+      () => {
+        setDetecting(false);
+        setError('Location access denied hai. Neeche apna city, town, ya PIN search karein.');
+      },
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 }
+    );
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-gray-100 relative space-y-5">
+    <div
+      onClick={handleDontAllow}
+      className="fixed inset-0 z-[9999] bg-black/55 backdrop-blur-xs flex items-center justify-center p-4"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="bg-white border border-slate-200 rounded-2xl max-w-sm w-full p-6 shadow-2xl relative text-center space-y-4"
+      >
         <button
+          type="button"
           onClick={handleDontAllow}
-          aria-label="Close"
-          className="absolute right-5 top-5 w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-500 transition cursor-pointer"
+          className="absolute right-4 top-4 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 cursor-pointer"
         >
           <X className="w-4 h-4" />
         </button>
 
-        {/* Icon & Prompt Copy */}
-        <div className="flex flex-col items-center text-center space-y-2.5 pt-1">
-          <div className="w-14 h-14 rounded-2xl bg-orange-100 text-orange-600 flex items-center justify-center">
-            <MapPin className="w-7 h-7" />
-          </div>
-
-          <h2 className="text-xl font-black text-gray-900">
-            Allow Squirrel to access your location?
-          </h2>
-          <p className="text-xs text-gray-500 leading-relaxed max-w-sm">
-            We use your location to show accurate city availability and help you navigate to the nearest service center anywhere in India.
-          </p>
+        <div className="w-12 h-12 mx-auto rounded-full bg-emerald-50 flex items-center justify-center">
+          <MapPin className="w-6 h-6 text-emerald-600" />
         </div>
 
-        {/* Error Message if browser blocked GPS */}
+        <h2 className="text-lg font-bold text-slate-900">
+          Allow Squirrel to access your location?
+        </h2>
+
+        <p className="text-xs text-slate-600 leading-relaxed">
+          We detect your city or town across India to show nearby service centres and accurate navigation.
+        </p>
+
         {error && (
-          <p className="text-xs font-semibold text-red-600 bg-red-50 border border-red-200 px-3.5 py-2.5 rounded-xl text-center">
+          <p className="text-xs text-red-600 bg-red-50 border border-red-200 px-3 py-2 rounded-lg">
             {error}
           </p>
         )}
 
-        {/* Primary Action Buttons: Allow / Don't Allow */}
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-3 pt-1">
           <button
+            type="button"
             onClick={handleDontAllow}
             disabled={detecting}
-            className="py-3 px-4 rounded-2xl border border-gray-200 hover:bg-gray-100 text-gray-700 font-bold text-xs sm:text-sm transition cursor-pointer"
+            className="py-2.5 px-4 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-semibold transition cursor-pointer"
           >
             Don&apos;t Allow
           </button>
 
           <button
+            type="button"
             onClick={handleAllow}
             disabled={detecting}
-            className="py-3 px-4 rounded-2xl bg-orange-600 hover:bg-orange-700 disabled:bg-orange-400 text-white font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 transition shadow-sm cursor-pointer"
+            className="py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition cursor-pointer"
           >
-            <Navigation className={`w-4 h-4 ${detecting ? 'animate-spin' : ''}`} />
+            <Navigation className={`w-3.5 h-3.5 ${detecting ? 'animate-spin' : ''}`} />
             <span>{detecting ? 'Fetching...' : 'Allow'}</span>
           </button>
         </div>
 
-        {/* Optional Manual Search across India */}
-        <div className="pt-2 border-t border-gray-100 space-y-2.5">
-          {!showManualSearch ? (
-            <button
-              onClick={() => setShowManualSearch(true)}
-              className="w-full text-center text-xs font-bold text-gray-500 hover:text-orange-600 transition cursor-pointer"
-            >
-              Or enter your city, town, street, or PIN code manually
-            </button>
-          ) : (
-            <div className="space-y-2">
-              <div className="relative">
-                <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-3" />
-                <input
-                  type="text"
-                  autoFocus
-                  placeholder="Type street, village, town, city, or PIN..."
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2.5 text-xs bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:border-orange-500 focus:bg-white font-medium"
-                />
-              </div>
+        <div className="pt-2 border-t border-slate-100 text-left space-y-2">
+          <div className="relative">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3" />
+            <input
+              type="text"
+              placeholder="Or search your city, town, or PIN..."
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              className="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-emerald-500 focus:bg-white"
+            />
+          </div>
 
-              {searching && (
-                <p className="text-center text-[11px] text-gray-400 py-2">
-                  Searching across India...
-                </p>
-              )}
+          {searching && (
+            <p className="text-[11px] text-slate-400 text-center py-1">Searching...</p>
+          )}
 
-              {!searching && results.length > 0 && (
-                <div className="max-h-44 overflow-y-auto rounded-xl border border-gray-100 divide-y divide-gray-100">
-                  {results.map((item, idx) => (
-                    <button
-                      key={idx}
-                      onClick={() => handleSelectPlace(item)}
-                      className="w-full flex items-start gap-2.5 p-2.5 hover:bg-orange-50 text-left transition cursor-pointer"
-                    >
-                      <MapPin className="w-3.5 h-3.5 text-orange-500 mt-0.5 shrink-0" />
-                      <div className="min-w-0">
-                        <div className="text-xs font-bold text-gray-900 truncate">
-                          {item.title}
-                        </div>
-                        <div className="text-[11px] text-gray-500 line-clamp-1">
-                          {item.subtitle}
-                        </div>
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              )}
+          {!searching && results.length > 0 && (
+            <div className="max-h-40 overflow-y-auto rounded-xl border border-slate-100 divide-y divide-slate-100">
+              {results.map((item, idx) => (
+                <button
+                  type="button"
+                  key={idx}
+                  onClick={() => saveAndClose(item)}
+                  className="w-full flex items-start gap-2 p-2.5 hover:bg-emerald-50 text-left cursor-pointer"
+                >
+                  <MapPin className="w-3.5 h-3.5 text-emerald-600 mt-0.5 shrink-0" />
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-slate-900 truncate">{item.city}</div>
+                    <div className="text-[11px] text-slate-500 truncate">{item.subtitle}</div>
+                  </div>
+                </button>
+              ))}
             </div>
           )}
         </div>
