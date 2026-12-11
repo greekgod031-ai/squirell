@@ -49,13 +49,15 @@ export default function Navbar() {
       : 'text-slate-600 hover:text-slate-900 pb-1 font-semibold transition';
 
   const bottomIconClass = ({ isActive }) =>
-    `p-2 rounded-xl transition flex items-center justify-center ${
-      isActive ? 'text-slate-900' : 'text-slate-400 hover:text-slate-700'
+    `p-2.5 rounded-xl transition active:scale-95 flex items-center justify-center ${
+      isActive
+        ? 'text-slate-900 bg-slate-100/80'
+        : 'text-slate-400 hover:text-slate-700'
     }`;
 
   return (
     <>
-      {/* TOP NAVBAR (Mobile par clean: Logo + Location + Login) */}
+      {/* TOP NAVBAR */}
       <nav className="sticky top-0 z-50 w-full bg-white border-b border-slate-200">
         <div className="w-full px-4 sm:px-6 py-3.5 flex items-center justify-between">
           <div className="flex items-center gap-3 sm:gap-5 min-w-0">
@@ -108,10 +110,10 @@ export default function Navbar() {
         </div>
       </nav>
 
-      {/* INSTAGRAM-STYLE BOTTOM ICON BAR (Sirf Mobile par) */}
+      {/* INSTAGRAM-STYLE ROUNDED FLOATING BOTTOM BAR (Sirf Mobile par) */}
       <nav
         aria-label="Mobile Bottom Navigation"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 py-2 flex items-center justify-around"
+        className="md:hidden fixed bottom-3 left-3 right-3 z-50 bg-white/95 backdrop-blur-md border border-slate-200/80 rounded-2xl shadow-lg shadow-slate-900/10 px-3 py-2 flex items-center justify-around"
       >
         <NavLink to="/" end aria-label="Home" className={bottomIconClass}>
           {({ isActive }) => (
@@ -140,7 +142,7 @@ export default function Navbar() {
         <button
           type="button"
           aria-label="Profile"
-          className="p-2 rounded-xl text-slate-400 hover:text-slate-700 transition flex items-center justify-center cursor-pointer"
+          className="p-2.5 rounded-xl text-slate-400 hover:text-slate-700 active:scale-95 transition flex items-center justify-center cursor-pointer"
         >
           <User className="w-6 h-6" strokeWidth={1.8} />
         </button>
