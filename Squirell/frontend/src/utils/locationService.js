@@ -8,6 +8,15 @@ export function cleanAdminName(str) {
     .trim();
 }
 
+function isValidLocality(val, city) {
+  if (!val) return false;
+  const clean = val.trim();
+  if (!clean) return false;
+  if (city && clean.toLowerCase() === city.toLowerCase()) return false;
+  if (/\b(tahsil|tehsil|taluka|sub-district|district)\b/i.test(clean)) return false;
+  return true;
+}
+
 export function getSavedLocation() {
   try {
     const raw = sessionStorage.getItem(LOCATION_STORAGE_KEY);
@@ -66,53 +75,72 @@ async function reverseGeocodeIndia(lat, lng, accuracyMeters) {
   const isApproximate = typeof accuracyMeters === 'number' && accuracyMeters > 1500;
 
   try {
-    const [nomRes, bdcRes] = await Promise.allSettled([
+    const [nomRes, bdcRes, photonRes] = await Promise.allSettled([
       fetch(
-        `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=17&addressdetails=1`
+        `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`
       ).then((r) => (r.ok ? r.json() : null)),
       fetch(
         `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=en`
+      ).then((r) => (r.ok ? r.json() : null)),
+      fetch(
+        `https://photon.komoot.io/reverse?lat=${lat}&lon=${lng}`
       ).then((r) => (r.ok ? r.json() : null))
     ]);
 
     const nomData = nomRes.status === 'fulfilled' ? nomRes.value : null;
     const bdcData = bdcRes.status === 'fulfilled' ? bdcRes.value : null;
+    const photonData = photonRes.status === 'fulfilled' ? photonRes.value : null;
+
     const addr = nomData?.address || {};
+    const photonProps = photonData?.features?.[0]?.properties || {};
 
     const resolvedCity =
       addr.city ||
+      bdcData?.city ||
+      photonProps.city ||
       addr.town ||
       addr.village ||
       addr.municipality ||
-      bdcData?.city ||
       cleanAdminName(addr.state_district) ||
       cleanAdminName(addr.county) ||
       'Current Location';
 
-    const areaParts = [addr.neighbourhood, addr.suburb, addr.quarter, addr.residential]
-      .filter(Boolean)
+    const bdcSubLocalities = Array.isArray(bdcData?.localityInfo?.administrative)
+      ? [...bdcData.localityInfo.administrative]
+          .filter((item) => (item?.adminLevel ?? 0) >= 8)
+          .sort((a, b) => (b?.order ?? 0) - (a?.order ?? 0))
+          .map((item) => item?.name)
+      : [];
+
+    // Outer localities (like Gandhi Nagar, Bhopal) can appear in suburb, locality, town, village, or city_district
+    const rawCandidates = [
+      addr.neighbourhood,
+      addr.suburb,
+      addr.locality,
+      addr.quarter,
+      addr.residential,
+      addr.hamlet,
+      photonProps.district,
+      photonProps.locality,
+      addr.city_district,
+      addr.city ? addr.town : '',
+      addr.city ? addr.village : '',
+      bdcData?.locality,
+      ...bdcSubLocalities,
+      addr.road,
+      photonProps.street
+    ];
+
+    const areaParts = rawCandidates
+      .filter((val) => isValidLocality(val, resolvedCity))
+      .map((val) => val.trim())
       .filter(
         (val, idx, arr) =>
-          arr.findIndex((x) => x.toLowerCase() === val.toLowerCase()) === idx &&
-          val.toLowerCase() !== resolvedCity.toLowerCase()
+          arr.findIndex((x) => x.toLowerCase() === val.toLowerCase()) === idx
       );
 
-    const rawLocality =
-      areaParts.slice(0, 2).join(', ') ||
-      addr.hamlet ||
-      (bdcData?.locality &&
-      bdcData.locality.toLowerCase() !== resolvedCity.toLowerCase()
-        ? bdcData.locality
-        : '') ||
-      addr.road ||
-      '';
-
-    const streetOrArea =
-      rawLocality && rawLocality.toLowerCase() !== resolvedCity.toLowerCase()
-        ? rawLocality
-        : '';
-
-    const state = addr.state || bdcData?.principalSubdivision || '';
+    const streetOrArea = areaParts.slice(0, 2).join(', ');
+    const state = addr.state || bdcData?.principalSubdivision || photonProps.state || '';
     const title = streetOrArea || resolvedCity;
     const fullLabel = streetOrArea
       ? `${streetOrArea}, ${resolvedCity}`
@@ -217,11 +245,12 @@ export function detectHighAccuracyGps(onStatus) {
       }
     );
 
+    // Give indoor buildings up to 6.5s to refine from cell-tower to GPS/Wi-Fi fix
     lockTimer = setTimeout(() => {
       if (bestPos) {
         finalize(bestPos);
       }
-    }, 4500);
+    }, 6500);
   });
 }
 
@@ -251,22 +280,29 @@ export async function searchIndiaLocations(query) {
       '';
     const resolvedCity = cityOrTown || item.name || clean;
 
-    const areaParts = [addr.neighbourhood, addr.suburb, addr.quarter, addr.residential]
-      .filter(Boolean)
+    const areaParts = [
+      addr.neighbourhood,
+      addr.suburb,
+      addr.locality,
+      addr.quarter,
+      addr.residential,
+      addr.city_district,
+      addr.road,
+      addr.hamlet
+    ]
+      .filter((val) => isValidLocality(val, resolvedCity))
+      .map((val) => val.trim())
       .filter(
         (val, idx, arr) =>
-          arr.findIndex((x) => x.toLowerCase() === val.toLowerCase()) === idx &&
-          val.toLowerCase() !== resolvedCity.toLowerCase()
+          arr.findIndex((x) => x.toLowerCase() === val.toLowerCase()) === idx
       );
 
-    const streetOrArea =
-      areaParts.slice(0, 2).join(', ') || addr.road || addr.hamlet || '';
+    const streetOrArea = areaParts.slice(0, 2).join(', ');
     const state = addr.state || '';
     const title = streetOrArea || resolvedCity;
-    const fullLabel =
-      streetOrArea && resolvedCity && streetOrArea.toLowerCase() !== resolvedCity.toLowerCase()
-        ? `${streetOrArea}, ${resolvedCity}`
-        : resolvedCity;
+    const fullLabel = streetOrArea
+      ? `${streetOrArea}, ${resolvedCity}`
+      : resolvedCity;
 
     return {
       lat: Number(item.lat),

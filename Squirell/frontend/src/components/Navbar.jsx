@@ -11,8 +11,11 @@ import {
 
 const LOCATION_STORAGE_KEY = 'squirrel_user_location';
 
-function formatCityState(loc) {
+function formatNavbarLocation(loc) {
   if (!loc) return '';
+  if (loc.fullLabel && loc.fullLabel.includes(',')) {
+    return loc.fullLabel.trim();
+  }
   const city = (loc.city || loc.title || '').trim();
   const state = (loc.state || '').trim();
   if (city && state && city.toLowerCase() !== state.toLowerCase()) {
@@ -25,7 +28,7 @@ export default function Navbar() {
   const [userLocationLabel, setUserLocationLabel] = useState(() => {
     try {
       const saved = JSON.parse(sessionStorage.getItem(LOCATION_STORAGE_KEY) || 'null');
-      return formatCityState(saved);
+      return formatNavbarLocation(saved);
     } catch {
       return '';
     }
@@ -34,7 +37,7 @@ export default function Navbar() {
   useEffect(() => {
     const syncLocation = (e) => {
       const loc = e && 'detail' in e ? e.detail : null;
-      setUserLocationLabel(formatCityState(loc));
+      setUserLocationLabel(formatNavbarLocation(loc));
     };
 
     window.addEventListener('squirrel:locationChanged', syncLocation);
@@ -57,7 +60,6 @@ export default function Navbar() {
 
   return (
     <>
-      {/* TOP NAVBAR */}
       <nav className="sticky top-0 z-50 w-full bg-white border-b border-slate-200">
         <div className="w-full px-4 sm:px-6 py-3.5 flex items-center justify-between">
           <div className="flex items-center gap-3 sm:gap-5 min-w-0">
@@ -75,7 +77,7 @@ export default function Navbar() {
             >
               <MapPin className="w-4 h-4 text-emerald-600 shrink-0" />
               <span
-                className={`truncate max-w-[140px] sm:max-w-[240px] ${
+                className={`truncate max-w-[155px] sm:max-w-[260px] ${
                   userLocationLabel ? 'font-semibold text-slate-900' : ''
                 }`}
               >
@@ -84,7 +86,6 @@ export default function Navbar() {
             </button>
           </div>
 
-          {/* Desktop Navigation Links */}
           <div className="hidden md:flex items-center gap-6 lg:gap-8 text-sm">
             <NavLink to="/" end className={navLinkClass}>Home</NavLink>
             <NavLink to="/buy" className={navLinkClass}>Buy</NavLink>
@@ -110,7 +111,6 @@ export default function Navbar() {
         </div>
       </nav>
 
-      {/* INSTAGRAM-STYLE ROUNDED FLOATING BOTTOM BAR (Sirf Mobile par) */}
       <nav
         aria-label="Mobile Bottom Navigation"
         className="md:hidden fixed bottom-3 left-3 right-3 z-50 bg-white/95 backdrop-blur-md border border-slate-200/80 rounded-2xl shadow-lg shadow-slate-900/10 px-3 py-2 flex items-center justify-around"
