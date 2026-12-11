@@ -1,9 +1,16 @@
-const LOCATION_STORAGE_KEY = 'squirrel_user_location';
-const PROMPT_DISMISSED_KEY = 'squirrel_location_prompt_dismissed';
+export const LOCATION_STORAGE_KEY = 'squirrel_user_location';
+export const PROMPT_DISMISSED_KEY = 'squirrel_location_prompt_dismissed';
+
+export function cleanAdminName(str) {
+  return (str || '')
+    .replace(/\b(Tahsil|Tehsil|Taluka|Sub-District|District)\b/gi, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
 
 export function getSavedLocation() {
   try {
-    const raw = localStorage.getItem(LOCATION_STORAGE_KEY);
+    const raw = sessionStorage.getItem(LOCATION_STORAGE_KEY);
     return raw ? JSON.parse(raw) : null;
   } catch {
     return null;
@@ -13,34 +20,27 @@ export function getSavedLocation() {
 export function saveUserLocation(locationObj) {
   if (!locationObj) return;
   try {
-    localStorage.setItem(LOCATION_STORAGE_KEY, JSON.stringify(locationObj));
+    sessionStorage.setItem(LOCATION_STORAGE_KEY, JSON.stringify(locationObj));
     sessionStorage.removeItem(PROMPT_DISMISSED_KEY);
   } catch {
     // Ignore storage errors
   }
-
   window.dispatchEvent(
     new CustomEvent('squirrel:locationChanged', { detail: locationObj })
   );
 }
 
-export function isPromptDismissed() {
+export function clearUserLocation() {
   try {
-    return sessionStorage.getItem(PROMPT_DISMISSED_KEY) === 'true';
-  } catch {
-    return false;
-  }
-}
-
-export function dismissLocationPrompt() {
-  try {
+    localStorage.removeItem(LOCATION_STORAGE_KEY);
+    sessionStorage.removeItem(LOCATION_STORAGE_KEY);
     sessionStorage.setItem(PROMPT_DISMISSED_KEY, 'true');
   } catch {
     // Ignore storage errors
   }
+  window.dispatchEvent(new CustomEvent('squirrel:locationChanged', { detail: null }));
 }
 
-// Haversine formula: exact distance in km between two GPS points
 export function calculateDistanceKm(lat1, lon1, lat2, lon2) {
   if (lat1 == null || lon1 == null || lat2 == null || lon2 == null) return null;
   const toRad = (deg) => (deg * Math.PI) / 180;
@@ -62,150 +62,163 @@ export function estimateEtaMins(distanceKm) {
   return Math.max(3, Math.round((distanceKm / 28) * 60));
 }
 
-// Pan-India GPS + Street/Town/Village/City Reverse Geocoding
-export function detectGpsLocation() {
+async function reverseGeocodeIndia(lat, lng, accuracyMeters) {
+  const isApproximate = typeof accuracyMeters === 'number' && accuracyMeters > 1500;
+
+  try {
+    const [nomRes, bdcRes] = await Promise.allSettled([
+      fetch(
+        `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`
+      ).then((r) => (r.ok ? r.json() : null)),
+      fetch(
+        `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=en`
+      ).then((r) => (r.ok ? r.json() : null))
+    ]);
+
+    const nomData = nomRes.status === 'fulfilled' ? nomRes.value : null;
+    const bdcData = bdcRes.status === 'fulfilled' ? bdcRes.value : null;
+    const addr = nomData?.address || {};
+
+    const streetOrArea =
+      addr.road ||
+      addr.neighbourhood ||
+      addr.suburb ||
+      addr.residential ||
+      addr.quarter ||
+      addr.hamlet ||
+      bdcData?.locality ||
+      '';
+
+    const resolvedCity =
+      addr.city ||
+      addr.town ||
+      addr.village ||
+      addr.municipality ||
+      bdcData?.city ||
+      cleanAdminName(addr.state_district) ||
+      cleanAdminName(addr.county) ||
+      streetOrArea ||
+      'Current Location';
+
+    const state = addr.state || bdcData?.principalSubdivision || '';
+    const title = streetOrArea || resolvedCity;
+    const fullLabel =
+      streetOrArea && resolvedCity && streetOrArea.toLowerCase() !== resolvedCity.toLowerCase()
+        ? `${streetOrArea}, ${resolvedCity}`
+        : resolvedCity;
+
+    return {
+      lat,
+      lng,
+      accuracy: accuracyMeters ? Math.round(accuracyMeters) : null,
+      isApproximate,
+      title,
+      subtitle: [resolvedCity !== title ? resolvedCity : '', state]
+        .filter(Boolean)
+        .join(', '),
+      fullLabel,
+      city: resolvedCity,
+      state
+    };
+  } catch {
+    return {
+      lat,
+      lng,
+      accuracy: accuracyMeters ? Math.round(accuracyMeters) : null,
+      isApproximate,
+      title: 'Current Location',
+      subtitle: `${lat.toFixed(5)}, ${lng.toFixed(5)}`,
+      fullLabel: `${lat.toFixed(5)}, ${lng.toFixed(5)}`,
+      city: 'Current Location',
+      state: ''
+    };
+  }
+}
+
+// High-Accuracy GPS Lock: collects satellite samples for up to 4.5s and locks onto sharpest reading (<= 35m)
+export function detectHighAccuracyGps(onStatus) {
   return new Promise((resolve, reject) => {
     if (!navigator.geolocation) {
       reject(new Error('Geolocation is not supported by your browser.'));
       return;
     }
 
-    navigator.geolocation.getCurrentPosition(
-      async (position) => {
-        const lat = position.coords.latitude;
-        const lng = position.coords.longitude;
+    let bestPos = null;
+    let settled = false;
+    let watchId = null;
+    let lockTimer = null;
 
-        // 1. Primary: Street/Town/Village-level resolution across India
-        try {
-          const res = await fetch(
-            `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`
-          );
-          if (res.ok) {
-            const data = await res.json();
-            const addr = data.address || {};
+    const cleanup = () => {
+      if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+      if (lockTimer !== null) clearTimeout(lockTimer);
+    };
 
-            const streetOrArea =
-              addr.road ||
-              addr.neighbourhood ||
-              addr.suburb ||
-              addr.residential ||
-              addr.quarter ||
-              addr.hamlet ||
-              addr.village ||
-              addr.town ||
-              '';
+    const finalize = async (pos) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
 
-            const cityOrTown =
-              addr.city ||
-              addr.town ||
-              addr.village ||
-              addr.municipality ||
-              addr.county ||
-              addr.state_district ||
-              '';
+      if (onStatus) onStatus('Resolving exact address...');
+      const loc = await reverseGeocodeIndia(
+        pos.coords.latitude,
+        pos.coords.longitude,
+        pos.coords.accuracy
+      );
+      saveUserLocation(loc);
+      resolve(loc);
+    };
 
-            const state = addr.state || '';
-            const postcode = addr.postcode || '';
+    if (onStatus) onStatus('Locking exact GPS...');
 
-            const title = streetOrArea || cityOrTown || 'Current Location';
-            const subtitleParts = [
-              cityOrTown && cityOrTown !== title ? cityOrTown : '',
-              state,
-              postcode
-            ].filter(Boolean);
-
-            const subtitle =
-              subtitleParts.join(', ') || `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
-            const fullLabel =
-              streetOrArea && cityOrTown && streetOrArea !== cityOrTown
-                ? `${streetOrArea}, ${cityOrTown}`
-                : title;
-
-            const loc = {
-              lat,
-              lng,
-              title,
-              subtitle,
-              fullLabel,
-              city: cityOrTown || title,
-              state,
-              postcode
-            };
-            saveUserLocation(loc);
-            resolve(loc);
-            return;
-          }
-        } catch {
-          // Fall through to backup geocoder
+    watchId = navigator.geolocation.watchPosition(
+      (pos) => {
+        if (!bestPos || pos.coords.accuracy < bestPos.coords.accuracy) {
+          bestPos = pos;
         }
-
-        // 2. Fallback geocoder
-        try {
-          const backupRes = await fetch(
-            `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=en`
-          );
-          const data = await backupRes.json();
-          const area = data.locality || '';
-          const city = data.city || data.principalSubdivision || '';
-          const state = data.principalSubdivision || '';
-
-          const title = area || city || 'Current Location';
-          const subtitle =
-            area && city && area !== city
-              ? `${city}${state && state !== city ? `, ${state}` : ''}`
-              : state || `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
-          const fullLabel =
-            area && city && area !== city ? `${area}, ${city}` : title;
-
-          const loc = {
-            lat,
-            lng,
-            title,
-            subtitle,
-            fullLabel,
-            city: city || title,
-            state,
-            postcode: data.postcode || ''
-          };
-          saveUserLocation(loc);
-          resolve(loc);
-        } catch {
-          const fallbackLoc = {
-            lat,
-            lng,
-            title: 'Current Location',
-            subtitle: `${lat.toFixed(5)}, ${lng.toFixed(5)}`,
-            fullLabel: `${lat.toFixed(4)}, ${lng.toFixed(4)}`,
-            city: '',
-            state: '',
-            postcode: ''
-          };
-          saveUserLocation(fallbackLoc);
-          resolve(fallbackLoc);
+        // Stop early as soon as phone GPS locks within 35 meters
+        if (pos.coords.accuracy <= 35) {
+          finalize(pos);
         }
       },
       (err) => {
+        if (bestPos) {
+          finalize(bestPos);
+          return;
+        }
+        if (settled) return;
+        settled = true;
+        cleanup();
+
         if (err.code === 1) {
           reject(
             new Error(
-              'Location access was denied. You can allow it in your browser settings or search your town/street below.'
+              'Location permission denied. Allow location in browser settings or search your city/street below.'
             )
           );
         } else {
           reject(
-            new Error(
-              'Could not fetch GPS signal. Please search your city, town, or PIN code below.'
-            )
+            new Error('Unable to lock GPS signal. Search your city, town, or PIN code below.')
           );
         }
       },
-      { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 }
+      {
+        enableHighAccuracy: true,
+        maximumAge: 0,
+        timeout: 15000
+      }
     );
+
+    // After 4.5 seconds, use the sharpest GPS reading collected so far
+    lockTimer = setTimeout(() => {
+      if (bestPos) {
+        finalize(bestPos);
+      }
+    }, 4500);
   });
 }
 
-// All-India Forward Search (Metros, Small Towns, Streets, Villages & PIN codes)
-export async function searchLocations(query) {
+// Pan-India Forward Search (Metros, Small Towns, Streets, Villages & PIN codes)
+export async function searchIndiaLocations(query) {
   const clean = query.trim();
   if (clean.length < 2) return [];
 
@@ -226,35 +239,34 @@ export async function searchLocations(query) {
       addr.neighbourhood ||
       addr.suburb ||
       addr.residential ||
-      addr.village ||
-      addr.town ||
+      addr.hamlet ||
       '';
     const cityOrTown =
       addr.city ||
       addr.town ||
       addr.village ||
-      addr.state_district ||
-      addr.county ||
+      addr.municipality ||
+      cleanAdminName(addr.state_district) ||
+      cleanAdminName(addr.county) ||
       '';
     const state = addr.state || '';
-    const postcode = addr.postcode || '';
-
-    const title = streetOrArea || item.name || clean;
-    const subtitle = item.display_name || [cityOrTown, state].filter(Boolean).join(', ');
+    const resolvedCity = cityOrTown || item.name || clean;
+    const title = streetOrArea || resolvedCity;
     const fullLabel =
-      streetOrArea && cityOrTown && streetOrArea !== cityOrTown
-        ? `${streetOrArea}, ${cityOrTown}`
-        : cityOrTown || title;
+      streetOrArea && resolvedCity && streetOrArea.toLowerCase() !== resolvedCity.toLowerCase()
+        ? `${streetOrArea}, ${resolvedCity}`
+        : resolvedCity;
 
     return {
       lat: Number(item.lat),
       lng: Number(item.lon),
+      accuracy: null,
+      isApproximate: false,
       title,
-      subtitle,
+      subtitle: item.display_name || [resolvedCity, state].filter(Boolean).join(', '),
       fullLabel,
-      city: cityOrTown || title,
-      state,
-      postcode
+      city: resolvedCity,
+      state
     };
   });
 }

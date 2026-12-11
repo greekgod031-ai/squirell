@@ -8,57 +8,30 @@ import {
   Navigation,
   Search,
   ExternalLink,
-  Clock,
-  Phone
+  AlertCircle
 } from 'lucide-react';
+import {
+  getSavedLocation,
+  saveUserLocation,
+  detectHighAccuracyGps,
+  searchIndiaLocations,
+  calculateDistanceKm,
+  estimateEtaMins
+} from '../utils/locationService';
 
-const LOCATION_STORAGE_KEY = 'squirrel_user_location';
-
+// Future mein jab service centres add honge, backend (/api/service-centers/) ya yahan se load honge:
 const SERVICE_CENTERS = [];
 
-function calculateDistanceKm(lat1, lon1, lat2, lon2) {
-  if (lat1 == null || lon1 == null || lat2 == null || lon2 == null) return null;
-  const toRad = (deg) => (deg * Math.PI) / 180;
-  const R = 6371;
-  const dLat = toRad(Number(lat2) - Number(lat1));
-  const dLon = toRad(Number(lon2) - Number(lon1));
-  const a =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos(toRad(Number(lat1))) *
-      Math.cos(toRad(Number(lat2))) *
-      Math.sin(dLon / 2) *
-      Math.sin(dLon / 2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  return Number((R * c).toFixed(1));
-}
-
 export default function Service() {
-  const [userLocation, setUserLocation] = useState(() => {
-    try {
-      const saved = sessionStorage.getItem(LOCATION_STORAGE_KEY);
-      return saved ? JSON.parse(saved) : null;
-    } catch {
-      return null;
-    }
-  });
-
+  const [userLocation, setUserLocation] = useState(() => getSavedLocation());
   const [searchText, setSearchText] = useState('');
   const [suggestions, setSuggestions] = useState([]);
   const [locating, setLocating] = useState(false);
+  const [gpsStatus, setGpsStatus] = useState('Use Current GPS Location');
   const [locationError, setLocationError] = useState('');
 
   const [apiCenters, setApiCenters] = useState([]);
   const [selectedCenter, setSelectedCenter] = useState(null);
-
-  const persistLocation = (loc) => {
-    setUserLocation(loc);
-    try {
-      sessionStorage.setItem(LOCATION_STORAGE_KEY, JSON.stringify(loc));
-    } catch {
-      // Ignore storage errors
-    }
-    window.dispatchEvent(new CustomEvent('squirrel:locationChanged', { detail: loc }));
-  };
 
   useEffect(() => {
     const onLocationChanged = (e) => {
@@ -83,61 +56,15 @@ export default function Service() {
   }, []);
 
   useEffect(() => {
-    const q = searchText.trim();
-    if (q.length < 2) {
+    if (searchText.trim().length < 2) {
       setSuggestions([]);
       return;
     }
 
     const timer = setTimeout(async () => {
       try {
-        const res = await fetch(
-          `https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=in&addressdetails=1&limit=6&q=${encodeURIComponent(
-            q
-          )}`
-        );
-        const items = await res.json();
-        if (!Array.isArray(items)) {
-          setSuggestions([]);
-          return;
-        }
-
-        const mapped = items.map((item) => {
-          const addr = item.address || {};
-          const streetOrArea =
-            addr.road ||
-            addr.neighbourhood ||
-            addr.suburb ||
-            addr.residential ||
-            addr.village ||
-            addr.town ||
-            '';
-          const cityOrTown =
-            addr.city ||
-            addr.town ||
-            addr.village ||
-            addr.state_district ||
-            addr.county ||
-            '';
-          const state = addr.state || '';
-          const title = streetOrArea || item.name || q;
-          const fullLabel =
-            streetOrArea && cityOrTown && streetOrArea !== cityOrTown
-              ? `${streetOrArea}, ${cityOrTown}`
-              : cityOrTown || title;
-
-          return {
-            lat: Number(item.lat),
-            lng: Number(item.lon),
-            title,
-            subtitle: item.display_name || [cityOrTown, state].filter(Boolean).join(', '),
-            fullLabel,
-            city: cityOrTown || title,
-            state
-          };
-        });
-
-        setSuggestions(mapped);
+        const list = await searchIndiaLocations(searchText);
+        setSuggestions(list);
       } catch {
         setSuggestions([]);
       }
@@ -146,89 +73,24 @@ export default function Service() {
     return () => clearTimeout(timer);
   }, [searchText]);
 
-  const handleDetectLocation = () => {
-    if (!navigator.geolocation) {
-      setLocationError('Geolocation is not supported by your browser.');
-      return;
-    }
-
+  const handleDetectLocation = async () => {
     setLocating(true);
     setLocationError('');
-
-    navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        const lat = pos.coords.latitude;
-        const lng = pos.coords.longitude;
-
-        try {
-          const res = await fetch(
-            `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`
-          );
-          const data = await res.json();
-          const addr = data.address || {};
-
-          const streetOrArea =
-            addr.road ||
-            addr.neighbourhood ||
-            addr.suburb ||
-            addr.residential ||
-            addr.hamlet ||
-            addr.village ||
-            addr.town ||
-            '';
-          const cityOrTown =
-            addr.city ||
-            addr.town ||
-            addr.village ||
-            addr.municipality ||
-            addr.county ||
-            addr.state_district ||
-            '';
-          const state = addr.state || '';
-          const title = streetOrArea || cityOrTown || 'Current Location';
-          const fullLabel =
-            streetOrArea && cityOrTown && streetOrArea !== cityOrTown
-              ? `${streetOrArea}, ${cityOrTown}`
-              : title;
-
-          persistLocation({
-            lat,
-            lng,
-            title,
-            subtitle: [cityOrTown !== title ? cityOrTown : '', state].filter(Boolean).join(', '),
-            fullLabel,
-            city: cityOrTown || title,
-            state
-          });
-          setSearchText('');
-          setSuggestions([]);
-          setSelectedCenter(null);
-        } catch {
-          persistLocation({
-            lat,
-            lng,
-            title: 'Current Location',
-            subtitle: `${lat.toFixed(4)}, ${lng.toFixed(4)}`,
-            fullLabel: `${lat.toFixed(4)}, ${lng.toFixed(4)}`,
-            city: 'Current Location',
-            state: ''
-          });
-        } finally {
-          setLocating(false);
-        }
-      },
-      (err) => {
-        setLocating(false);
-        if (err.code === 1) {
-          setLocationError('Location permission denied. Allow location in browser settings or search your street/town below.');
-        } else {
-          setLocationError('Unable to fetch GPS. Search your city, town, or PIN code below.');
-        }
-      },
-      { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
-    );
+    try {
+      const loc = await detectHighAccuracyGps((msg) => setGpsStatus(msg));
+      setUserLocation(loc);
+      setSearchText('');
+      setSuggestions([]);
+      setSelectedCenter(null);
+    } catch (err) {
+      setLocationError(err.message);
+    } finally {
+      setLocating(false);
+      setGpsStatus('Use Current GPS Location');
+    }
   };
 
+  // Nearest service centres sorted by exact GPS distance
   const nearestCenters = useMemo(() => {
     const all = [...apiCenters, ...SERVICE_CENTERS];
     const withDist = all.map((c) => {
@@ -238,7 +100,7 @@ export default function Service() {
       return {
         ...c,
         distanceKm: dist,
-        etaMins: dist != null ? Math.max(3, Math.round((dist / 28) * 60)) : null
+        etaMins: estimateEtaMins(dist)
       };
     });
 
@@ -262,7 +124,7 @@ export default function Service() {
       return `https://maps.google.com/maps?q=${selectedCenter.lat},${selectedCenter.lng}&z=15&output=embed`;
     }
     if (userLocation) {
-      return `https://maps.google.com/maps?q=${userLocation.lat},${userLocation.lng}&z=15&output=embed`;
+      return `https://maps.google.com/maps?q=${userLocation.lat},${userLocation.lng}&z=16&output=embed`;
     }
     return '';
   }, [selectedCenter, userLocation]);
@@ -277,12 +139,13 @@ export default function Service() {
   return (
     <div className="min-h-[75vh] px-4 py-12 bg-slate-50">
       <div className="max-w-5xl mx-auto space-y-8">
+        {/* TOP GPS & PAN-INDIA LOCATION BAR */}
         <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h2 className="text-lg font-bold text-slate-900">Your Service Location</h2>
               <p className="text-xs text-slate-500">
-                Fetch your live GPS or search any city, town, village, street, or PIN code across India
+                Lock your exact GPS location or search any street, town, village, city, or PIN code in India
               </p>
             </div>
 
@@ -292,7 +155,7 @@ export default function Service() {
               className="inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-400 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl transition cursor-pointer shrink-0"
             >
               <Crosshair className={`w-4 h-4 ${locating ? 'animate-spin' : ''}`} />
-              <span>{locating ? 'Fetching GPS...' : 'Use Current GPS Location'}</span>
+              <span>{locating ? gpsStatus : 'Use Current GPS Location'}</span>
             </button>
           </div>
 
@@ -312,7 +175,8 @@ export default function Service() {
                   <button
                     key={idx}
                     onClick={() => {
-                      persistLocation(item);
+                      saveUserLocation(item);
+                      setUserLocation(item);
                       setSearchText('');
                       setSuggestions([]);
                       setSelectedCenter(null);
@@ -321,7 +185,9 @@ export default function Service() {
                   >
                     <MapPin className="w-4 h-4 text-emerald-600 mt-0.5 shrink-0" />
                     <div className="min-w-0">
-                      <div className="text-xs font-bold text-slate-900 truncate">{item.title}</div>
+                      <div className="text-xs font-bold text-slate-900 truncate">
+                        {item.title}{item.state ? `, ${item.state}` : ''}
+                      </div>
                       <div className="text-[11px] text-slate-500 truncate">{item.subtitle}</div>
                     </div>
                   </button>
@@ -331,12 +197,31 @@ export default function Service() {
           </div>
 
           {userLocation && (
-            <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-full">
-              <MapPin className="w-3.5 h-3.5" />
-              <span>
-                Detected: <strong>{userLocation.fullLabel}</strong>
-                {userLocation.subtitle ? ` (${userLocation.subtitle})` : ''}
-              </span>
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-full">
+                  <MapPin className="w-3.5 h-3.5" />
+                  <span>
+                    Detected: <strong>{userLocation.fullLabel}</strong>
+                    {userLocation.state ? `, ${userLocation.state}` : ''}
+                  </span>
+                </div>
+
+                {userLocation.accuracy && (
+                  <span className="text-[11px] font-medium text-slate-500 bg-slate-100 px-2.5 py-1 rounded-full">
+                    GPS Accuracy: ±{userLocation.accuracy}m
+                  </span>
+                )}
+              </div>
+
+              {userLocation.isApproximate && (
+                <div className="text-xs text-amber-800 bg-amber-50 border border-amber-200 px-3.5 py-2 rounded-xl flex items-start gap-2">
+                  <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                  <span>
+                    Approximate network location detected (device without GPS chip). Search your exact street or city above if needed.
+                  </span>
+                </div>
+              )}
             </div>
           )}
 
@@ -347,6 +232,7 @@ export default function Service() {
           )}
         </div>
 
+        {/* WHEN REAL SERVICE CENTRES ARE AVAILABLE -> SHOW NEAREST LIST + DIRECTIONS MAP */}
         {nearestCenters.length > 0 ? (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             <div className="lg:col-span-5 space-y-3">
@@ -385,21 +271,6 @@ export default function Service() {
                       )}
                     </div>
 
-                    {(center.hours || center.phone) && (
-                      <div className="flex flex-wrap gap-3 text-xs text-slate-500 pt-2 border-t border-slate-100">
-                        {center.hours && (
-                          <span className="flex items-center gap-1">
-                            <Clock className="w-3.5 h-3.5" /> {center.hours}
-                          </span>
-                        )}
-                        {center.phone && (
-                          <span className="flex items-center gap-1">
-                            <Phone className="w-3.5 h-3.5" /> {center.phone}
-                          </span>
-                        )}
-                      </div>
-                    )}
-
                     <a
                       href={getDirectionsUrl(center)}
                       target="_blank"
@@ -408,7 +279,7 @@ export default function Service() {
                       className="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl flex items-center justify-center gap-2 transition"
                     >
                       <Navigation className="w-3.5 h-3.5" />
-                      <span>Navigate on Google Maps</span>
+                      <span>Get Directions</span>
                       <ExternalLink className="w-3.5 h-3.5" />
                     </a>
                   </div>
@@ -419,7 +290,7 @@ export default function Service() {
             <div className="lg:col-span-7 bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
               {mapEmbedUrl && (
                 <iframe
-                  title="Service Centre Navigation Map"
+                  title="Service Centre Route Map"
                   src={mapEmbedUrl}
                   className="w-full h-[460px] border-0"
                   loading="lazy"
@@ -429,6 +300,7 @@ export default function Service() {
             </div>
           </div>
         ) : (
+          /* ZERO SERVICE CENTRES YET -> COMING SOON + LIVE PINPOINTED MAP */
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
             <div
               className={`${
@@ -441,19 +313,31 @@ export default function Service() {
 
               <h1 className="text-2xl font-bold text-slate-900 mb-2">
                 {userLocation
-                  ? `Coming Soon to ${userLocation.title}`
+                  ? `Coming Soon to ${userLocation.city || userLocation.title}`
                   : 'Coming Soon to Your Location'}
               </h1>
 
               <p className="text-slate-600 text-sm leading-relaxed mb-6">
                 Sorry for the inconvenience. Currently we are expanding our network of verified service centres and will be available in{' '}
-                {userLocation ? <strong>{userLocation.fullLabel}</strong> : 'your location'} very soon.
+                {userLocation ? (
+                  <strong>
+                    {userLocation.fullLabel}
+                    {userLocation.state ? `, ${userLocation.state}` : ''}
+                  </strong>
+                ) : (
+                  'your location'
+                )}{' '}
+                very soon.
               </p>
 
               <div className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-full mb-6">
                 <MapPin className="w-3.5 h-3.5" />
                 <span>
-                  {userLocation ? `Saved: ${userLocation.fullLabel}` : 'Expanding across cities'}
+                  {userLocation
+                    ? `Saved: ${userLocation.city || userLocation.title}${
+                        userLocation.state ? `, ${userLocation.state}` : ''
+                      }`
+                    : 'Expanding across cities'}
                 </span>
               </div>
 
