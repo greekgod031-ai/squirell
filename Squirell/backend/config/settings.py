@@ -1,4 +1,5 @@
 from pathlib import Path
+from datetime import timedelta
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -14,15 +15,17 @@ INSTALLED_APPS = [
     'django.contrib.contenttypes',
     'django.contrib.sessions',
     'django.contrib.messages',
-    'cloudinary_storage',               # <-- Line 17 ke theek upar ye add karo
+    'cloudinary_storage',
     'django.contrib.staticfiles',
-    'cloudinary',                       # <-- staticfiles ke theek neeche ye add karo
+    'cloudinary',
     # Third-party apps
     'rest_framework',
+    'rest_framework_simplejwt',
     'corsheaders',
     # Local apps
     'vehicles',
     'services',
+    'accounts',
 ]
 
 MIDDLEWARE = [
@@ -84,14 +87,23 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 CORS_ALLOW_ALL_ORIGINS = True
 
-
-
-
 # Cloudinary Storage
 CLOUDINARY_STORAGE = {
     'CLOUD_NAME': 'rtgqlxoa',
     'API_KEY': '254465733618798',
-    'API_SECRET': '**********',
+    'API_SECRET': '**********',  # <-- Yahan apna original API_SECRET hi rakhein
 }
 
 DEFAULT_FILE_STORAGE = 'cloudinary_storage.storage.MediaCloudinaryStorage'
+
+# JWT Authentication
+REST_FRAMEWORK = {
+    'DEFAULT_AUTHENTICATION_CLASSES': (
+        'rest_framework_simplejwt.authentication.JWTAuthentication',
+    ),
+}
+
+SIMPLE_JWT = {
+    'ACCESS_TOKEN_LIFETIME': timedelta(days=7),
+    'REFRESH_TOKEN_LIFETIME': timedelta(days=30),
+}
