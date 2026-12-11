@@ -4,12 +4,22 @@ import { MapPin, User, Menu, X } from 'lucide-react';
 
 const LOCATION_STORAGE_KEY = 'squirrel_user_location';
 
+function formatCityState(loc) {
+  if (!loc) return '';
+  const city = (loc.city || loc.title || '').trim();
+  const state = (loc.state || '').trim();
+  if (city && state && city.toLowerCase() !== state.toLowerCase()) {
+    return `${city}, ${state}`;
+  }
+  return city || state;
+}
+
 export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [userCity, setUserCity] = useState(() => {
+  const [userLocationLabel, setUserLocationLabel] = useState(() => {
     try {
       const saved = JSON.parse(sessionStorage.getItem(LOCATION_STORAGE_KEY) || 'null');
-      return saved?.city || saved?.title || '';
+      return formatCityState(saved);
     } catch {
       return '';
     }
@@ -18,7 +28,7 @@ export default function Navbar() {
   useEffect(() => {
     const syncLocation = (e) => {
       const loc = e && 'detail' in e ? e.detail : null;
-      setUserCity(loc?.city || loc?.title || '');
+      setUserLocationLabel(formatCityState(loc));
     };
 
     window.addEventListener('squirrel:locationChanged', syncLocation);
@@ -40,18 +50,23 @@ export default function Navbar() {
   return (
     <nav className="sticky top-0 z-50 w-full bg-white border-b border-slate-200">
       <div className="w-full px-4 sm:px-6 py-3.5 flex items-center justify-between">
-        <div className="flex items-center gap-3 sm:gap-5">
-          <Link to="/" className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">
+        <div className="flex items-center gap-3 sm:gap-5 min-w-0">
+          <Link to="/" className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 shrink-0">
             Squirrel
           </Link>
           <button
             type="button"
             onClick={() => window.dispatchEvent(new Event('squirrel:openLocationModal'))}
-            className="flex items-center gap-1.5 text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-900 border-l border-slate-200 pl-3 sm:pl-5 cursor-pointer"
+            title={userLocationLabel || 'Select Location'}
+            className="flex items-center gap-1.5 text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-900 border-l border-slate-200 pl-3 sm:pl-5 cursor-pointer min-w-0"
           >
             <MapPin className="w-4 h-4 text-emerald-600 shrink-0" />
-            <span className={userCity ? 'font-semibold text-slate-900' : ''}>
-              {userCity || 'Select Location'}
+            <span
+              className={`truncate max-w-[140px] sm:max-w-[240px] ${
+                userLocationLabel ? 'font-semibold text-slate-900' : ''
+              }`}
+            >
+              {userLocationLabel || 'Select Location'}
             </span>
           </button>
         </div>
@@ -63,7 +78,7 @@ export default function Navbar() {
           <NavLink to="/service" className={navLinkClass}>Service</NavLink>
         </div>
 
-        <div className="flex items-center gap-2 sm:gap-4">
+        <div className="flex items-center gap-2 sm:gap-4 shrink-0">
           <button className="hidden sm:block p-2 text-slate-600 hover:text-slate-900">
             <User className="w-5 h-5" />
           </button>
