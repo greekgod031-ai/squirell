@@ -15,7 +15,7 @@ export default function App() {
     <Router>
       <ScrollToTop />
       <LocationPromptModal />
-      <div className="min-h-screen flex flex-col bg-gray-50 text-gray-800">
+      <div className="min-h-screen flex flex-col bg-gray-50 text-gray-800 pb-14 md:pb-0">
         <Navbar />
         <div className="flex-1">
           <Routes>
