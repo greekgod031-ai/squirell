@@ -8,6 +8,7 @@ import {
   PlusCircle,
   Wrench
 } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 
 const LOCATION_STORAGE_KEY = 'squirrel_user_location';
 
@@ -25,6 +26,7 @@ function formatNavbarLocation(loc) {
 }
 
 export default function Navbar() {
+  const { user, openAuthModal } = useAuth();
   const [userLocationLabel, setUserLocationLabel] = useState(() => {
     try {
       const saved = JSON.parse(sessionStorage.getItem(LOCATION_STORAGE_KEY) || 'null');
@@ -58,6 +60,8 @@ export default function Navbar() {
         : 'text-slate-400 hover:text-slate-700'
     }`;
 
+  const firstName = user?.name ? user.name.split(' ')[0] : '';
+
   return (
     <>
       <nav className="sticky top-0 z-50 w-full bg-white border-b border-slate-200">
@@ -77,7 +81,7 @@ export default function Navbar() {
             >
               <MapPin className="w-4 h-4 text-emerald-600 shrink-0" />
               <span
-                className={`truncate max-w-[155px] sm:max-w-[260px] ${
+                className={`truncate max-w-[145px] sm:max-w-[260px] ${
                   userLocationLabel ? 'font-semibold text-slate-900' : ''
                 }`}
               >
@@ -93,20 +97,36 @@ export default function Navbar() {
             <NavLink to="/service" className={navLinkClass}>Service</NavLink>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-4 shrink-0">
-            <button
-              type="button"
-              aria-label="Profile"
-              className="hidden md:block p-2 text-slate-600 hover:text-slate-900 cursor-pointer"
-            >
-              <User className="w-5 h-5" />
-            </button>
-            <button
-              type="button"
-              className="px-3.5 sm:px-4 py-1.5 text-xs sm:text-sm font-semibold text-emerald-700 border border-emerald-600 rounded-lg hover:bg-emerald-50 transition cursor-pointer"
-            >
-              Login
-            </button>
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            {user ? (
+              <Link
+                to="/profile"
+                className="px-3 py-1.5 text-xs sm:text-sm font-semibold text-slate-800 bg-slate-100 hover:bg-slate-200/80 rounded-lg flex items-center gap-2 transition"
+              >
+                <span className="w-5 h-5 rounded-full bg-emerald-600 text-white text-xs flex items-center justify-center font-bold">
+                  {firstName.charAt(0).toUpperCase()}
+                </span>
+                <span className="max-w-[85px] truncate">{firstName}</span>
+              </Link>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => openAuthModal('login')}
+                  aria-label="Profile"
+                  className="hidden md:block p-2 text-slate-600 hover:text-slate-900 cursor-pointer"
+                >
+                  <User className="w-5 h-5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openAuthModal('login')}
+                  className="px-3.5 sm:px-4 py-1.5 text-xs sm:text-sm font-semibold text-emerald-700 border border-emerald-600 rounded-lg hover:bg-emerald-50 transition cursor-pointer"
+                >
+                  Login
+                </button>
+              </>
+            )}
           </div>
         </div>
       </nav>
@@ -139,13 +159,11 @@ export default function Navbar() {
           )}
         </NavLink>
 
-        <button
-          type="button"
-          aria-label="Profile"
-          className="p-2.5 rounded-xl text-slate-400 hover:text-slate-700 active:scale-95 transition flex items-center justify-center cursor-pointer"
-        >
-          <User className="w-6 h-6" strokeWidth={1.8} />
-        </button>
+        <NavLink to="/profile" aria-label="Profile" className={bottomIconClass}>
+          {({ isActive }) => (
+            <User className="w-6 h-6" strokeWidth={isActive ? 2.5 : 1.8} />
+          )}
+        </NavLink>
       </nav>
     </>
   );
