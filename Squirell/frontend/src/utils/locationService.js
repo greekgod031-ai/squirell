@@ -68,7 +68,7 @@ async function reverseGeocodeIndia(lat, lng, accuracyMeters) {
   try {
     const [nomRes, bdcRes] = await Promise.allSettled([
       fetch(
-        `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`
+        `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=17&addressdetails=1`
       ).then((r) => (r.ok ? r.json() : null)),
       fetch(
         `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=en`
@@ -79,16 +79,6 @@ async function reverseGeocodeIndia(lat, lng, accuracyMeters) {
     const bdcData = bdcRes.status === 'fulfilled' ? bdcRes.value : null;
     const addr = nomData?.address || {};
 
-    const streetOrArea =
-      addr.road ||
-      addr.neighbourhood ||
-      addr.suburb ||
-      addr.residential ||
-      addr.quarter ||
-      addr.hamlet ||
-      bdcData?.locality ||
-      '';
-
     const resolvedCity =
       addr.city ||
       addr.town ||
@@ -97,15 +87,36 @@ async function reverseGeocodeIndia(lat, lng, accuracyMeters) {
       bdcData?.city ||
       cleanAdminName(addr.state_district) ||
       cleanAdminName(addr.county) ||
-      streetOrArea ||
       'Current Location';
+
+    const areaParts = [addr.neighbourhood, addr.suburb, addr.quarter, addr.residential]
+      .filter(Boolean)
+      .filter(
+        (val, idx, arr) =>
+          arr.findIndex((x) => x.toLowerCase() === val.toLowerCase()) === idx &&
+          val.toLowerCase() !== resolvedCity.toLowerCase()
+      );
+
+    const rawLocality =
+      areaParts.slice(0, 2).join(', ') ||
+      addr.hamlet ||
+      (bdcData?.locality &&
+      bdcData.locality.toLowerCase() !== resolvedCity.toLowerCase()
+        ? bdcData.locality
+        : '') ||
+      addr.road ||
+      '';
+
+    const streetOrArea =
+      rawLocality && rawLocality.toLowerCase() !== resolvedCity.toLowerCase()
+        ? rawLocality
+        : '';
 
     const state = addr.state || bdcData?.principalSubdivision || '';
     const title = streetOrArea || resolvedCity;
-    const fullLabel =
-      streetOrArea && resolvedCity && streetOrArea.toLowerCase() !== resolvedCity.toLowerCase()
-        ? `${streetOrArea}, ${resolvedCity}`
-        : resolvedCity;
+    const fullLabel = streetOrArea
+      ? `${streetOrArea}, ${resolvedCity}`
+      : resolvedCity;
 
     return {
       lat,
@@ -135,7 +146,6 @@ async function reverseGeocodeIndia(lat, lng, accuracyMeters) {
   }
 }
 
-// High-Accuracy GPS Lock: collects satellite samples for up to 4.5s and locks onto sharpest reading (<= 35m)
 export function detectHighAccuracyGps(onStatus) {
   return new Promise((resolve, reject) => {
     if (!navigator.geolocation) {
@@ -175,7 +185,6 @@ export function detectHighAccuracyGps(onStatus) {
         if (!bestPos || pos.coords.accuracy < bestPos.coords.accuracy) {
           bestPos = pos;
         }
-        // Stop early as soon as phone GPS locks within 35 meters
         if (pos.coords.accuracy <= 35) {
           finalize(pos);
         }
@@ -208,7 +217,6 @@ export function detectHighAccuracyGps(onStatus) {
       }
     );
 
-    // After 4.5 seconds, use the sharpest GPS reading collected so far
     lockTimer = setTimeout(() => {
       if (bestPos) {
         finalize(bestPos);
@@ -217,7 +225,6 @@ export function detectHighAccuracyGps(onStatus) {
   });
 }
 
-// Pan-India Forward Search (Metros, Small Towns, Streets, Villages & PIN codes)
 export async function searchIndiaLocations(query) {
   const clean = query.trim();
   if (clean.length < 2) return [];
@@ -234,13 +241,6 @@ export async function searchIndiaLocations(query) {
 
   return items.map((item) => {
     const addr = item.address || {};
-    const streetOrArea =
-      addr.road ||
-      addr.neighbourhood ||
-      addr.suburb ||
-      addr.residential ||
-      addr.hamlet ||
-      '';
     const cityOrTown =
       addr.city ||
       addr.town ||
@@ -249,8 +249,19 @@ export async function searchIndiaLocations(query) {
       cleanAdminName(addr.state_district) ||
       cleanAdminName(addr.county) ||
       '';
-    const state = addr.state || '';
     const resolvedCity = cityOrTown || item.name || clean;
+
+    const areaParts = [addr.neighbourhood, addr.suburb, addr.quarter, addr.residential]
+      .filter(Boolean)
+      .filter(
+        (val, idx, arr) =>
+          arr.findIndex((x) => x.toLowerCase() === val.toLowerCase()) === idx &&
+          val.toLowerCase() !== resolvedCity.toLowerCase()
+      );
+
+    const streetOrArea =
+      areaParts.slice(0, 2).join(', ') || addr.road || addr.hamlet || '';
+    const state = addr.state || '';
     const title = streetOrArea || resolvedCity;
     const fullLabel =
       streetOrArea && resolvedCity && streetOrArea.toLowerCase() !== resolvedCity.toLowerCase()
