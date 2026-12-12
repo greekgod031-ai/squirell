@@ -73,20 +73,25 @@ export function AuthProvider({ children }) {
       .finally(() => setLoading(false));
   }, [token]);
 
-  const login = async (email, password) => {
-    const res = await axios.post(`${API_BASE_URL}/api/auth/login/`, { email, password });
+  const sendOtp = async (payload) => {
+    const res = await axios.post(`${API_BASE_URL}/api/auth/send-otp/`, payload);
+    return res.data;
+  };
+
+  const verifyOtp = async ({ email, otp, purpose, password }) => {
+    const res = await axios.post(`${API_BASE_URL}/api/auth/verify-otp/`, {
+      email,
+      otp,
+      purpose,
+      password,
+    });
     persistSession(res.data.user, res.data.access);
     closeAuthModal();
     return res.data.user;
   };
 
-  const register = async ({ name, email, phone, password }) => {
-    const res = await axios.post(`${API_BASE_URL}/api/auth/register/`, {
-      name,
-      email,
-      phone,
-      password,
-    });
+  const login = async (email, password) => {
+    const res = await axios.post(`${API_BASE_URL}/api/auth/login/`, { email, password });
     persistSession(res.data.user, res.data.access);
     closeAuthModal();
     return res.data.user;
@@ -102,8 +107,9 @@ export function AuthProvider({ children }) {
         authModalMode,
         openAuthModal,
         closeAuthModal,
+        sendOtp,
+        verifyOtp,
         login,
-        register,
         logout,
       }}
     >
