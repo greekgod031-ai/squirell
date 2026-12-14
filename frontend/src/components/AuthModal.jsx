@@ -1,10 +1,10 @@
 import React, { useState } from "react";
 import { useAuth } from "../context/AuthContext";
 
-const AuthModal = ({ isOpen = true, onClose, initialMode = "signup" }) => {
+export default function AuthModal({ isOpen = true, onClose }) {
   const { sendOtp, verifyOtp, login, loading } = useAuth();
 
-  const [mode, setMode] = useState(initialMode); // "login" | "signup"
+  const [tab, setTab] = useState("login"); // "login" | "signup"
   const [step, setStep] = useState("form"); // "form" | "otp"
 
   const [fullName, setFullName] = useState("");
@@ -19,278 +19,267 @@ const AuthModal = ({ isOpen = true, onClose, initialMode = "signup" }) => {
 
   if (isOpen === false) return null;
 
-  const resetMessages = () => {
+  const handleSuccessClose = () => {
     setError("");
-    setSuccessMsg("");
+    setSuccessMsg("Login successful!");
+    setTimeout(() => {
+      setSuccessMsg("");
+      setStep("form");
+      setOtp("");
+      if (onClose) onClose();
+    }, 700);
   };
 
-  const switchMode = (newMode) => {
-    setMode(newMode);
-    setStep("form");
-    setOtp("");
-    resetMessages();
+  const handleLogin = async (e) => {
+    e.preventDefault();
+    setError("");
+    setSuccessMsg("");
+    try {
+      await login({ email: email.trim(), password });
+      handleSuccessClose();
+    } catch (err) {
+      setError(err.message || "Invalid Gmail address or password.");
+    }
   };
 
   const handleSendOtp = async (e) => {
     e.preventDefault();
-    resetMessages();
+    setError("");
+    setSuccessMsg("");
+
+    if (!/^\d{10}$/.test(phone.trim())) {
+      setError("Please enter a valid 10-digit phone number.");
+      return;
+    }
+
     try {
-      const res = await sendOtp({
-        full_name: fullName,
-        email,
-        phone,
+      const data = await sendOtp({
+        full_name: fullName.trim(),
+        email: email.trim(),
+        phone: phone.trim(),
         password,
       });
-      setOtpToken(res.otp_token);
-      setSuccessMsg(res.message || "Verification OTP sent to your Gmail!");
+      if (data?.otp_token) {
+        setOtpToken(data.otp_token);
+      }
       setStep("otp");
     } catch (err) {
-      setError(err.message);
+      setError(err.message || "Failed to send OTP.");
     }
   };
 
   const handleVerifyOtp = async (e) => {
     e.preventDefault();
-    resetMessages();
+    setError("");
+    setSuccessMsg("");
     try {
-      await verifyOtp({ otp, otp_token: otpToken });
-      if (onClose) onClose();
+      await verifyOtp({ otp: otp.trim(), otp_token: otpToken });
+      handleSuccessClose();
     } catch (err) {
-      setError(err.message);
-    }
-  };
-
-  const handleLogin = async (e) => {
-    e.preventDefault();
-    resetMessages();
-    try {
-      await login({ email, password });
-      if (onClose) onClose();
-    } catch (err) {
-      setError(err.message);
+      setError(err.message || "Invalid or expired OTP.");
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-      <div className="relative w-full max-w-md rounded-2xl bg-[#111827] border border-gray-800 p-6 text-white shadow-2xl">
-        {/* Close Button */}
-        {onClose && (
-          <button
-            onClick={onClose}
-            type="button"
-            className="absolute right-4 top-4 text-gray-400 hover:text-white text-xl leading-none"
-            aria-label="Close"
-          >
-            ✕
-          </button>
-        )}
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
+      <div className="relative w-full max-w-md rounded-2xl border border-slate-800 bg-[#0f172a] p-6 text-white shadow-2xl">
+        <button
+          type="button"
+          onClick={onClose}
+          className="absolute right-4 top-4 text-slate-400 hover:text-white"
+        >
+          ✕
+        </button>
 
-        {/* Header */}
-        <h2 className="text-xl font-bold text-white">
-          {mode === "signup"
-            ? "Create your Squirrel account"
-            : "Welcome back to Squirrel"}
+        <h2 className="text-2xl font-bold">
+          {tab === "login" ? "Welcome back to Squirrel" : "Create your Squirrel account"}
         </h2>
-        <p className="text-xs text-gray-400 mt-1">
-          {mode === "signup"
-            ? "Enter your details to get a verification OTP on Gmail"
-            : "Login with your registered Gmail and password"}
+        <p className="mt-1 text-sm text-slate-400">
+          {tab === "login"
+            ? "Login with your registered Gmail and password"
+            : "Enter your details to get a verification OTP on Gmail"}
         </p>
 
         {/* Tabs */}
-        <div className="grid grid-cols-2 gap-2 bg-[#1f2937] p-1 rounded-xl mt-5">
+        <div className="mt-5 grid grid-cols-2 rounded-xl bg-slate-800/80 p-1">
           <button
             type="button"
-            onClick={() => switchMode("login")}
-            className={`py-2 text-sm font-medium rounded-lg transition ${
-              mode === "login"
-                ? "bg-[#111827] text-white shadow"
-                : "text-gray-400 hover:text-white"
+            onClick={() => {
+              setTab("login");
+              setStep("form");
+              setError("");
+              setSuccessMsg("");
+            }}
+            className={`rounded-lg py-2 text-sm font-medium transition ${
+              tab === "login" ? "bg-slate-900 text-white shadow" : "text-slate-400"
             }`}
           >
             Login
           </button>
           <button
             type="button"
-            onClick={() => switchMode("signup")}
-            className={`py-2 text-sm font-medium rounded-lg transition ${
-              mode === "signup"
-                ? "bg-[#111827] text-white shadow"
-                : "text-gray-400 hover:text-white"
+            onClick={() => {
+              setTab("signup");
+              setStep("form");
+              setError("");
+              setSuccessMsg("");
+            }}
+            className={`rounded-lg py-2 text-sm font-medium transition ${
+              tab === "signup" ? "bg-slate-900 text-white shadow" : "text-slate-400"
             }`}
           >
             Sign Up
           </button>
         </div>
 
-        {/* Error Box */}
+        {/* Alerts */}
         {error && (
-          <div className="mt-4 rounded-xl bg-red-950/60 border border-red-800 px-3.5 py-2.5 text-xs text-red-300">
+          <div className="mt-4 rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-2.5 text-sm text-red-300">
             {error}
           </div>
         )}
-
-        {/* Success Box */}
         {successMsg && (
-          <div className="mt-4 rounded-xl bg-emerald-950/60 border border-emerald-800 px-3.5 py-2.5 text-xs text-emerald-300">
+          <div className="mt-4 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-4 py-2.5 text-sm font-medium text-emerald-300">
             {successMsg}
           </div>
         )}
 
         {/* LOGIN FORM */}
-        {mode === "login" && (
-          <form onSubmit={handleLogin} className="mt-5 space-y-4">
+        {tab === "login" && (
+          <form onSubmit={handleLogin} className="mt-4 space-y-4">
             <div>
-              <label className="block text-xs text-gray-300 mb-1">
-                Gmail Address *
-              </label>
+              <label className="mb-1 block text-xs text-slate-300">Gmail Address *</label>
               <input
                 type="email"
                 required
-                placeholder="yourname@gmail.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full rounded-xl bg-[#1f2937] border border-gray-700 px-3.5 py-2.5 text-sm text-white focus:border-emerald-500 focus:outline-none"
+                placeholder="you@gmail.com"
+                className="w-full rounded-xl border border-slate-700 bg-slate-800/70 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-500"
               />
             </div>
-
             <div>
-              <label className="block text-xs text-gray-300 mb-1">
-                Password *
-              </label>
+              <label className="mb-1 block text-xs text-slate-300">Password *</label>
               <input
                 type="password"
                 required
-                placeholder="Enter your password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full rounded-xl bg-[#1f2937] border border-gray-700 px-3.5 py-2.5 text-sm text-white focus:border-emerald-500 focus:outline-none"
+                placeholder="••••••••"
+                className="w-full rounded-xl border border-slate-700 bg-slate-800/70 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-500"
               />
             </div>
-
             <button
               type="submit"
               disabled={loading}
-              className="w-full rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 py-2.5 text-sm font-semibold text-white transition"
+              className="w-full rounded-xl bg-emerald-500 py-3 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-60"
             >
               {loading ? "Logging in..." : "Login"}
             </button>
           </form>
         )}
 
-        {/* SIGN UP STEP 1: DETAILS */}
-        {mode === "signup" && step === "form" && (
-          <form onSubmit={handleSendOtp} className="mt-5 space-y-3.5">
+        {/* SIGNUP STEP 1 */}
+        {tab === "signup" && step === "form" && (
+          <form onSubmit={handleSendOtp} className="mt-4 space-y-3.5">
             <div>
-              <label className="block text-xs text-gray-300 mb-1">
-                Full Name *
-              </label>
+              <label className="mb-1 block text-xs text-slate-300">Full Name *</label>
               <input
                 type="text"
                 required
-                placeholder="Krish Singh"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                className="w-full rounded-xl bg-[#1f2937] border border-gray-700 px-3.5 py-2.5 text-sm text-white focus:border-emerald-500 focus:outline-none"
+                placeholder="Krish Singh"
+                className="w-full rounded-xl border border-slate-700 bg-slate-800/70 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-500"
               />
             </div>
-
             <div>
-              <label className="block text-xs text-gray-300 mb-1">
-                Gmail Address *
-              </label>
+              <label className="mb-1 block text-xs text-slate-300">Gmail Address *</label>
               <input
                 type="email"
                 required
-                placeholder="yourname@gmail.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full rounded-xl bg-[#1f2937] border border-gray-700 px-3.5 py-2.5 text-sm text-white focus:border-emerald-500 focus:outline-none"
+                placeholder="you@gmail.com"
+                className="w-full rounded-xl border border-slate-700 bg-slate-800/70 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-500"
               />
             </div>
-
             <div>
-              <label className="block text-xs text-gray-300 mb-1">
-                Phone Number *
-              </label>
+              <label className="mb-1 block text-xs text-slate-300">Phone Number *</label>
               <input
                 type="tel"
                 required
-                placeholder="9876543210"
+                maxLength={10}
                 value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                className="w-full rounded-xl bg-[#1f2937] border border-gray-700 px-3.5 py-2.5 text-sm text-white focus:border-emerald-500 focus:outline-none"
+                onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))}
+                placeholder="10-digit mobile number"
+                className="w-full rounded-xl border border-slate-700 bg-slate-800/70 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-500"
               />
             </div>
-
             <div>
-              <label className="block text-xs text-gray-300 mb-1">
-                Password *
-              </label>
+              <label className="mb-1 block text-xs text-slate-300">Password *</label>
               <input
                 type="password"
                 required
                 minLength={6}
-                placeholder="Create a password (min 6 chars)"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full rounded-xl bg-[#1f2937] border border-gray-700 px-3.5 py-2.5 text-sm text-white focus:border-emerald-500 focus:outline-none"
+                placeholder="Create a password"
+                className="w-full rounded-xl border border-slate-700 bg-slate-800/70 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-500"
               />
             </div>
-
             <button
               type="submit"
               disabled={loading}
-              className="w-full rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 py-2.5 text-sm font-semibold text-white transition mt-2"
+              className="w-full rounded-xl bg-emerald-500 py-3 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-60"
             >
-              {loading ? "Sending OTP to Gmail..." : "Send OTP to Gmail"}
+              {loading ? "Sending OTP..." : "Send OTP to Gmail"}
             </button>
           </form>
         )}
 
-        {/* SIGN UP STEP 2: OTP VERIFY */}
-        {mode === "signup" && step === "otp" && (
-          <form onSubmit={handleVerifyOtp} className="mt-5 space-y-4">
+        {/* SIGNUP STEP 2: OTP */}
+        {tab === "signup" && step === "otp" && (
+          <form onSubmit={handleVerifyOtp} className="mt-4 space-y-4">
             <div>
-              <label className="block text-xs text-gray-300 mb-1">
+              <label className="mb-1.5 block text-xs text-slate-300">
                 Enter 6-Digit OTP sent to {email}
               </label>
               <input
                 type="text"
                 required
                 maxLength={6}
-                placeholder="123456"
                 value={otp}
-                onChange={(e) => setOtp(e.target.value)}
-                className="w-full rounded-xl bg-[#1f2937] border border-gray-700 px-3.5 py-3 text-center text-lg tracking-[0.4em] font-bold text-white focus:border-emerald-500 focus:outline-none"
+                onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
+                placeholder="000000"
+                className="w-full rounded-xl border border-slate-700 bg-slate-800/70 px-4 py-3 text-center text-lg font-bold tracking-[0.5em] outline-none focus:border-emerald-500"
               />
             </div>
 
             <button
               type="submit"
               disabled={loading}
-              className="w-full rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 py-2.5 text-sm font-semibold text-white transition"
+              className="w-full rounded-xl bg-emerald-500 py-3 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-60"
             >
               {loading ? "Verifying..." : "Verify OTP & Create Account"}
             </button>
 
-            <div className="flex justify-between text-xs text-gray-400">
+            <div className="flex items-center justify-between text-xs">
               <button
                 type="button"
                 onClick={() => {
                   setStep("form");
-                  resetMessages();
+                  setError("");
                 }}
-                className="hover:text-white underline"
+                className="text-slate-400 underline hover:text-white"
               >
                 Edit Details
               </button>
               <button
                 type="button"
-                disabled={loading}
                 onClick={handleSendOtp}
-                className="text-emerald-400 hover:text-emerald-300 underline"
+                disabled={loading}
+                className="text-emerald-400 hover:underline"
               >
                 Resend OTP
               </button>
@@ -300,6 +289,4 @@ const AuthModal = ({ isOpen = true, onClose, initialMode = "signup" }) => {
       </div>
     </div>
   );
-};
-
-export default AuthModal;
+}
