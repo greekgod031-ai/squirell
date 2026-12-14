@@ -1,8 +1,20 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useAuth } from "../context/AuthContext";
 
-export default function AuthModal({ isOpen = true, onClose }) {
-  const { sendOtp, verifyOtp, login, loading } = useAuth();
+export default function AuthModal(props) {
+  const {
+    isOpen = true,
+    onClose,
+    close,
+    closeModal,
+    onCloseModal,
+    setIsOpen,
+    setShowModal,
+    setShowAuth,
+  } = props;
+
+  const auth = useAuth();
+  const { sendOtp, verifyOtp, login, loading } = auth;
 
   const [tab, setTab] = useState("login"); // "login" | "signup"
   const [step, setStep] = useState("form"); // "form" | "otp"
@@ -16,8 +28,29 @@ export default function AuthModal({ isOpen = true, onClose }) {
 
   const [error, setError] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
+  const [forceClosed, setForceClosed] = useState(false);
 
-  if (isOpen === false) return null;
+  useEffect(() => {
+    if (isOpen) setForceClosed(false);
+  }, [isOpen]);
+
+  const closeAll = () => {
+    setForceClosed(true);
+    onClose?.();
+    close?.();
+    closeModal?.();
+    onCloseModal?.();
+    setIsOpen?.(false);
+    setShowModal?.(false);
+    setShowAuth?.(false);
+    auth?.closeAuthModal?.();
+    auth?.closeModal?.();
+    auth?.setIsAuthModalOpen?.(false);
+    auth?.setShowAuthModal?.(false);
+    auth?.setAuthOpen?.(false);
+  };
+
+  if (isOpen === false || forceClosed) return null;
 
   const handleSuccessClose = () => {
     setError("");
@@ -26,8 +59,8 @@ export default function AuthModal({ isOpen = true, onClose }) {
       setSuccessMsg("");
       setStep("form");
       setOtp("");
-      if (onClose) onClose();
-    }, 700);
+      closeAll();
+    }, 500);
   };
 
   const handleLogin = async (e) => {
@@ -81,12 +114,18 @@ export default function AuthModal({ isOpen = true, onClose }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
-      <div className="relative w-full max-w-md rounded-2xl border border-slate-800 bg-[#0f172a] p-6 text-white shadow-2xl">
+    <div
+      onClick={closeAll}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="relative w-full max-w-md rounded-2xl border border-slate-800 bg-[#0f172a] p-6 text-white shadow-2xl"
+      >
         <button
           type="button"
-          onClick={onClose}
-          className="absolute right-4 top-4 text-slate-400 hover:text-white"
+          onClick={closeAll}
+          className="absolute right-4 top-4 cursor-pointer text-lg text-slate-400 hover:text-white"
         >
           ✕
         </button>
