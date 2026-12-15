@@ -14,17 +14,24 @@ export default function AuthModal(props) {
   } = props;
 
   const auth = useAuth();
-  const { sendOtp, verifyOtp, login, loading } = auth;
+  const { sendOtp, verifyOtp, login, sendForgotOtp, resetPassword, loading } = auth;
 
-  const [tab, setTab] = useState("login"); // "login" | "signup"
-  const [step, setStep] = useState("form"); // "form" | "otp"
+  // "login" | "signup" | "forgot"
+  const [view, setView] = useState("login");
+  // "gmail" | "mobile"
+  const [loginMethod, setLoginMethod] = useState("gmail");
+  // "form" | "otp"
+  const [step, setStep] = useState("form");
 
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [otp, setOtp] = useState("");
   const [otpToken, setOtpToken] = useState("");
+  const [resetToken, setResetToken] = useState("");
 
   const [error, setError] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
@@ -52,36 +59,49 @@ export default function AuthModal(props) {
 
   if (isOpen === false || forceClosed) return null;
 
-  const handleSuccessClose = () => {
+  const resetAlerts = () => {
     setError("");
-    setSuccessMsg("Login successful!");
+    setSuccessMsg("");
+  };
+
+  const handleSuccessClose = (msg = "Login successful!") => {
+    setError("");
+    setSuccessMsg(msg);
     setTimeout(() => {
       setSuccessMsg("");
       setStep("form");
       setOtp("");
       closeAll();
-    }, 500);
+    }, 600);
   };
 
+  // LOGIN (Gmail OR +91 Mobile)
   const handleLogin = async (e) => {
     e.preventDefault();
-    setError("");
-    setSuccessMsg("");
+    resetAlerts();
+
+    if (loginMethod === "mobile" && !/^\d{10}$/.test(phone.trim())) {
+      setError("Please enter a valid 10-digit mobile number.");
+      return;
+    }
+
+    const identifier = loginMethod === "gmail" ? email.trim() : `+91${phone.trim()}`;
+
     try {
-      await login({ email: email.trim(), password });
-      handleSuccessClose();
+      await login({ email: identifier, identifier, password });
+      handleSuccessClose("Login successful!");
     } catch (err) {
-      setError(err.message || "Invalid Gmail address or password.");
+      setError(err.message || "Invalid credentials.");
     }
   };
 
-  const handleSendOtp = async (e) => {
+  // SIGNUP STEP 1: SEND OTP
+  const handleSendSignupOtp = async (e) => {
     e.preventDefault();
-    setError("");
-    setSuccessMsg("");
+    resetAlerts();
 
     if (!/^\d{10}$/.test(phone.trim())) {
-      setError("Please enter a valid 10-digit phone number.");
+      setError("Please enter a valid 10-digit mobile number.");
       return;
     }
 
@@ -89,25 +109,73 @@ export default function AuthModal(props) {
       const data = await sendOtp({
         full_name: fullName.trim(),
         email: email.trim(),
-        phone: phone.trim(),
+        phone: `+91${phone.trim()}`,
         password,
       });
-      if (data?.otp_token) {
-        setOtpToken(data.otp_token);
-      }
+      if (data?.otp_token) setOtpToken(data.otp_token);
       setStep("otp");
     } catch (err) {
       setError(err.message || "Failed to send OTP.");
     }
   };
 
-  const handleVerifyOtp = async (e) => {
+  // SIGNUP STEP 2: VERIFY OTP
+  const handleVerifySignupOtp = async (e) => {
     e.preventDefault();
-    setError("");
-    setSuccessMsg("");
+    resetAlerts();
     try {
       await verifyOtp({ otp: otp.trim(), otp_token: otpToken });
-      handleSuccessClose();
+      handleSuccessClose("Account created & logged in!");
+    } catch (err) {
+      setError(err.message || "Invalid or expired OTP.");
+    }
+  };
+
+  // FORGOT PASSWORD STEP 1: SEND GMAIL OTP
+  const handleSendForgotOtp = async (e) => {
+    e.preventDefault();
+    resetAlerts();
+    try {
+      const data = await sendForgotOtp({ email: email.trim() });
+      if (data?.reset_token) setResetToken(data.reset_token);
+      setOtp("");
+      setNewPassword("");
+      setConfirmPassword("");
+      setStep("otp");
+      setSuccessMsg("6-digit OTP sent to your Gmail.");
+    } catch (err) {
+      setError(err.message || "Failed to send password reset OTP.");
+    }
+  };
+
+  // FORGOT PASSWORD STEP 2: VERIFY OTP & SET NEW PASSWORD
+  const handleResetPassword = async (e) => {
+    e.preventDefault();
+    resetAlerts();
+
+    if (newPassword.length < 6) {
+      setError("New password must be at least 6 characters.");
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setError("New password and confirm password do not match.");
+      return;
+    }
+
+    try {
+      await resetPassword({
+        otp: otp.trim(),
+        reset_token: resetToken,
+        new_password: newPassword,
+      });
+      setOtp("");
+      setNewPassword("");
+      setConfirmPassword("");
+      setPassword("");
+      setLoginMethod("gmail");
+      setStep("form");
+      setView("login");
+      setSuccessMsg("Password updated! Please login with your new password.");
     } catch (err) {
       setError(err.message || "Invalid or expired OTP.");
     }
@@ -131,45 +199,50 @@ export default function AuthModal(props) {
         </button>
 
         <h2 className="text-2xl font-bold">
-          {tab === "login" ? "Welcome back to Squirrel" : "Create your Squirrel account"}
+          {view === "login" && "Welcome back to Squirrel"}
+          {view === "signup" && "Create your Squirrel account"}
+          {view === "forgot" && "Reset your password"}
         </h2>
         <p className="mt-1 text-sm text-slate-400">
-          {tab === "login"
-            ? "Login with your registered Gmail and password"
-            : "Enter your details to get a verification OTP on Gmail"}
+          {view === "login" && "Login with your registered Gmail or +91 mobile number"}
+          {view === "signup" && "Enter your details to get a verification OTP on Gmail"}
+          {view === "forgot" &&
+            (step === "form"
+              ? "Enter your registered Gmail to receive a reset OTP"
+              : `Enter the OTP sent to ${email} and set a new password`)}
         </p>
 
-        {/* Tabs */}
-        <div className="mt-5 grid grid-cols-2 rounded-xl bg-slate-800/80 p-1">
-          <button
-            type="button"
-            onClick={() => {
-              setTab("login");
-              setStep("form");
-              setError("");
-              setSuccessMsg("");
-            }}
-            className={`rounded-lg py-2 text-sm font-medium transition ${
-              tab === "login" ? "bg-slate-900 text-white shadow" : "text-slate-400"
-            }`}
-          >
-            Login
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setTab("signup");
-              setStep("form");
-              setError("");
-              setSuccessMsg("");
-            }}
-            className={`rounded-lg py-2 text-sm font-medium transition ${
-              tab === "signup" ? "bg-slate-900 text-white shadow" : "text-slate-400"
-            }`}
-          >
-            Sign Up
-          </button>
-        </div>
+        {/* Main Login / Sign Up Tabs */}
+        {view !== "forgot" && (
+          <div className="mt-5 grid grid-cols-2 rounded-xl bg-slate-800/80 p-1">
+            <button
+              type="button"
+              onClick={() => {
+                setView("login");
+                setStep("form");
+                resetAlerts();
+              }}
+              className={`rounded-lg py-2 text-sm font-medium transition ${
+                view === "login" ? "bg-slate-900 text-white shadow" : "text-slate-400"
+              }`}
+            >
+              Login
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setView("signup");
+                setStep("form");
+                resetAlerts();
+              }}
+              className={`rounded-lg py-2 text-sm font-medium transition ${
+                view === "signup" ? "bg-slate-900 text-white shadow" : "text-slate-400"
+              }`}
+            >
+              Sign Up
+            </button>
+          </div>
+        )}
 
         {/* Alerts */}
         {error && (
@@ -183,22 +256,87 @@ export default function AuthModal(props) {
           </div>
         )}
 
-        {/* LOGIN FORM */}
-        {tab === "login" && (
+        {/* ================= LOGIN VIEW ================= */}
+        {view === "login" && (
           <form onSubmit={handleLogin} className="mt-4 space-y-4">
-            <div>
-              <label className="mb-1 block text-xs text-slate-300">Gmail Address *</label>
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@gmail.com"
-                className="w-full rounded-xl border border-slate-700 bg-slate-800/70 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-500"
-              />
+            <div className="flex items-center gap-2 text-xs">
+              <button
+                type="button"
+                onClick={() => {
+                  setLoginMethod("gmail");
+                  resetAlerts();
+                }}
+                className={`rounded-lg border px-3 py-1.5 font-medium transition ${
+                  loginMethod === "gmail"
+                    ? "border-emerald-500/60 bg-emerald-500/15 text-emerald-300"
+                    : "border-slate-700 text-slate-400 hover:text-white"
+                }`}
+              >
+                Gmail
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setLoginMethod("mobile");
+                  resetAlerts();
+                }}
+                className={`rounded-lg border px-3 py-1.5 font-medium transition ${
+                  loginMethod === "mobile"
+                    ? "border-emerald-500/60 bg-emerald-500/15 text-emerald-300"
+                    : "border-slate-700 text-slate-400 hover:text-white"
+                }`}
+              >
+                +91 Mobile
+              </button>
             </div>
+
+            {loginMethod === "gmail" ? (
+              <div>
+                <label className="mb-1 block text-xs text-slate-300">Gmail Address *</label>
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@gmail.com"
+                  className="w-full rounded-xl border border-slate-700 bg-slate-800/70 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-500"
+                />
+              </div>
+            ) : (
+              <div>
+                <label className="mb-1 block text-xs text-slate-300">Mobile Number *</label>
+                <div className="flex overflow-hidden rounded-xl border border-slate-700 bg-slate-800/70 focus-within:border-emerald-500">
+                  <span className="flex select-none items-center border-r border-slate-700 bg-slate-900/90 px-3.5 text-sm font-semibold text-emerald-400">
+                    +91
+                  </span>
+                  <input
+                    type="tel"
+                    required
+                    maxLength={10}
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))}
+                    placeholder="10-digit mobile number"
+                    className="w-full bg-transparent px-3.5 py-2.5 text-sm outline-none"
+                  />
+                </div>
+              </div>
+            )}
+
             <div>
-              <label className="mb-1 block text-xs text-slate-300">Password *</label>
+              <div className="mb-1 flex items-center justify-between">
+                <label className="text-xs text-slate-300">Password *</label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setView("forgot");
+                    setStep("form");
+                    resetAlerts();
+                  }}
+                  className="text-xs font-medium text-emerald-400 hover:underline"
+                >
+                  Forgot password?
+                </button>
+              </div>
               <input
                 type="password"
                 required
@@ -208,6 +346,7 @@ export default function AuthModal(props) {
                 className="w-full rounded-xl border border-slate-700 bg-slate-800/70 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-500"
               />
             </div>
+
             <button
               type="submit"
               disabled={loading}
@@ -218,9 +357,118 @@ export default function AuthModal(props) {
           </form>
         )}
 
-        {/* SIGNUP STEP 1 */}
-        {tab === "signup" && step === "form" && (
-          <form onSubmit={handleSendOtp} className="mt-4 space-y-3.5">
+        {/* ================= FORGOT PASSWORD VIEW ================= */}
+        {view === "forgot" && step === "form" && (
+          <form onSubmit={handleSendForgotOtp} className="mt-4 space-y-4">
+            <div>
+              <label className="mb-1 block text-xs text-slate-300">Registered Gmail Address *</label>
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@gmail.com"
+                className="w-full rounded-xl border border-slate-700 bg-slate-800/70 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-500"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full rounded-xl bg-emerald-500 py-3 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-60"
+            >
+              {loading ? "Sending OTP..." : "Send Reset OTP to Gmail"}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setView("login");
+                setStep("form");
+                resetAlerts();
+              }}
+              className="w-full text-center text-xs text-slate-400 hover:text-white"
+            >
+              ← Back to Login
+            </button>
+          </form>
+        )}
+
+        {view === "forgot" && step === "otp" && (
+          <form onSubmit={handleResetPassword} className="mt-4 space-y-3.5">
+            <div>
+              <label className="mb-1 block text-xs text-slate-300">6-Digit OTP *</label>
+              <input
+                type="text"
+                required
+                maxLength={6}
+                value={otp}
+                onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
+                placeholder="000000"
+                className="w-full rounded-xl border border-slate-700 bg-slate-800/70 px-4 py-2.5 text-center text-lg font-bold tracking-[0.5em] outline-none focus:border-emerald-500"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs text-slate-300">New Password *</label>
+              <input
+                type="password"
+                required
+                minLength={6}
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="At least 6 characters"
+                className="w-full rounded-xl border border-slate-700 bg-slate-800/70 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-500"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs text-slate-300">Confirm New Password *</label>
+              <input
+                type="password"
+                required
+                minLength={6}
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="Re-enter new password"
+                className="w-full rounded-xl border border-slate-700 bg-slate-800/70 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-500"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full rounded-xl bg-emerald-500 py-3 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-60"
+            >
+              {loading ? "Updating Password..." : "Verify OTP & Reset Password"}
+            </button>
+
+            <div className="flex items-center justify-between text-xs">
+              <button
+                type="button"
+                onClick={() => {
+                  setStep("form");
+                  resetAlerts();
+                }}
+                className="text-slate-400 underline hover:text-white"
+              >
+                Change Gmail
+              </button>
+              <button
+                type="button"
+                onClick={handleSendForgotOtp}
+                disabled={loading}
+                className="text-emerald-400 hover:underline"
+              >
+                Resend OTP
+              </button>
+            </div>
+          </form>
+        )}
+
+        {/* ================= SIGNUP VIEW ================= */}
+        {view === "signup" && step === "form" && (
+          <form onSubmit={handleSendSignupOtp} className="mt-4 space-y-3.5">
             <div>
               <label className="mb-1 block text-xs text-slate-300">Full Name *</label>
               <input
@@ -245,15 +493,20 @@ export default function AuthModal(props) {
             </div>
             <div>
               <label className="mb-1 block text-xs text-slate-300">Phone Number *</label>
-              <input
-                type="tel"
-                required
-                maxLength={10}
-                value={phone}
-                onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))}
-                placeholder="10-digit mobile number"
-                className="w-full rounded-xl border border-slate-700 bg-slate-800/70 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-500"
-              />
+              <div className="flex overflow-hidden rounded-xl border border-slate-700 bg-slate-800/70 focus-within:border-emerald-500">
+                <span className="flex select-none items-center border-r border-slate-700 bg-slate-900/90 px-3.5 text-sm font-semibold text-emerald-400">
+                  +91
+                </span>
+                <input
+                  type="tel"
+                  required
+                  maxLength={10}
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))}
+                  placeholder="10-digit mobile number"
+                  className="w-full bg-transparent px-3.5 py-2.5 text-sm outline-none"
+                />
+              </div>
             </div>
             <div>
               <label className="mb-1 block text-xs text-slate-300">Password *</label>
@@ -277,9 +530,8 @@ export default function AuthModal(props) {
           </form>
         )}
 
-        {/* SIGNUP STEP 2: OTP */}
-        {tab === "signup" && step === "otp" && (
-          <form onSubmit={handleVerifyOtp} className="mt-4 space-y-4">
+        {view === "signup" && step === "otp" && (
+          <form onSubmit={handleVerifySignupOtp} className="mt-4 space-y-4">
             <div>
               <label className="mb-1.5 block text-xs text-slate-300">
                 Enter 6-Digit OTP sent to {email}
@@ -308,7 +560,7 @@ export default function AuthModal(props) {
                 type="button"
                 onClick={() => {
                   setStep("form");
-                  setError("");
+                  resetAlerts();
                 }}
                 className="text-slate-400 underline hover:text-white"
               >
@@ -316,7 +568,7 @@ export default function AuthModal(props) {
               </button>
               <button
                 type="button"
-                onClick={handleSendOtp}
+                onClick={handleSendSignupOtp}
                 disabled={loading}
                 className="text-emerald-400 hover:underline"
               >

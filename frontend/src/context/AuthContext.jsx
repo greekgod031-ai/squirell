@@ -39,7 +39,7 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     if (!token) return;
-    fetch(`${API_BASE_URL}/api/accounts/me/`, {
+    fetch(`${API_BASE_URL}/api/auth/me/`, {
       headers: { Authorization: `Token ${token}` },
     })
       .then((res) => (res.ok ? res.json() : null))
@@ -54,7 +54,7 @@ export function AuthProvider({ children }) {
   const sendOtp = async ({ full_name, email, phone, password }) => {
     setLoading(true);
     try {
-      const res = await fetch(`${API_BASE_URL}/api/accounts/send-otp/`, {
+      const res = await fetch(`${API_BASE_URL}/api/auth/send-otp/`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ full_name, email, phone, password }),
@@ -70,7 +70,7 @@ export function AuthProvider({ children }) {
   const verifyOtp = async ({ otp, otp_token, email }) => {
     setLoading(true);
     try {
-      const res = await fetch(`${API_BASE_URL}/api/accounts/verify-otp/`, {
+      const res = await fetch(`${API_BASE_URL}/api/auth/verify-otp/`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ otp, otp_token, email }),
@@ -88,7 +88,7 @@ export function AuthProvider({ children }) {
     setLoading(true);
     try {
       const loginId = identifier || email;
-      const res = await fetch(`${API_BASE_URL}/api/accounts/login/`, {
+      const res = await fetch(`${API_BASE_URL}/api/auth/login/`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: loginId, identifier: loginId, password }),
@@ -105,7 +105,7 @@ export function AuthProvider({ children }) {
   const sendForgotOtp = async ({ email }) => {
     setLoading(true);
     try {
-      const res = await fetch(`${API_BASE_URL}/api/accounts/forgot-password/send-otp/`, {
+      const res = await fetch(`${API_BASE_URL}/api/auth/forgot-password/send-otp/`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email }),
@@ -121,7 +121,7 @@ export function AuthProvider({ children }) {
   const resetPassword = async ({ otp, reset_token, email, new_password }) => {
     setLoading(true);
     try {
-      const res = await fetch(`${API_BASE_URL}/api/accounts/forgot-password/reset/`, {
+      const res = await fetch(`${API_BASE_URL}/api/auth/forgot-password/reset/`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ otp, reset_token, email, new_password }),
@@ -137,7 +137,7 @@ export function AuthProvider({ children }) {
   const logout = async () => {
     try {
       if (token) {
-        await fetch(`${API_BASE_URL}/api/accounts/logout/`, {
+        await fetch(`${API_BASE_URL}/api/auth/logout/`, {
           method: "POST",
           headers: { Authorization: `Token ${token}` },
         });
