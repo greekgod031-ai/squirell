@@ -1,27 +1,12 @@
 import React, { createContext, useContext, useState, useEffect } from "react";
 
-const API_BASE_URL = (
-  import.meta.env.VITE_API_URL || "https://squirell-oucd.onrender.com"
-).replace(/\/$/, "");
+const AuthContext = createContext(null);
 
-export const AuthContext = createContext(null);
+const API_BASE_URL =
+  import.meta.env.VITE_API_URL?.replace(/\/$/, "") ||
+  "https://squirell-oucd.onrender.com";
 
-const extractErrorMessage = (data, fallback) => {
-  if (!data) return fallback;
-  if (typeof data.error === "string") return data.error;
-  if (typeof data.detail === "string") return data.detail;
-  if (typeof data.message === "string") return data.message;
-
-  const firstKey = Object.keys(data)[0];
-  if (firstKey) {
-    const val = data[firstKey];
-    if (Array.isArray(val) && val.length > 0) return `${firstKey}: ${val[0]}`;
-    if (typeof val === "string") return `${firstKey}: ${val}`;
-  }
-  return fallback;
-};
-
-export const AuthProvider = ({ children }) => {
+export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => {
     try {
       const saved = localStorage.getItem("squirrel_user");
@@ -31,104 +16,137 @@ export const AuthProvider = ({ children }) => {
     }
   });
 
-  const [token, setToken] = useState(() =>
-    localStorage.getItem("squirrel_token")
-  );
+  const [token, setToken] = useState(() => localStorage.getItem("squirrel_token") || "");
   const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
-    if (token && user) {
-      localStorage.setItem("squirrel_token", token);
-      localStorage.setItem("squirrel_user", JSON.stringify(user));
-    } else {
-      localStorage.removeItem("squirrel_token");
-      localStorage.removeItem("squirrel_user");
+  const saveSession = (userData, authToken) => {
+    if (userData) {
+      setUser(userData);
+      localStorage.setItem("squirrel_user", JSON.stringify(userData));
     }
-  }, [token, user]);
+    if (authToken) {
+      setToken(authToken);
+      localStorage.setItem("squirrel_token", authToken);
+    }
+  };
+
+  const clearSession = () => {
+    setUser(null);
+    setToken("");
+    localStorage.removeItem("squirrel_user");
+    localStorage.removeItem("squirrel_token");
+  };
+
+  useEffect(() => {
+    if (!token) return;
+    fetch(`${API_BASE_URL}/api/accounts/me/`, {
+      headers: { Authorization: `Token ${token}` },
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.user) {
+          saveSession(data.user, token);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const sendOtp = async ({ full_name, email, phone, password }) => {
     setLoading(true);
     try {
-      const response = await fetch(`${API_BASE_URL}/api/auth/send-otp/`, {
+      const res = await fetch(`${API_BASE_URL}/api/accounts/send-otp/`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ full_name, email, phone, password }),
       });
-      const data = await response.json();
-      if (!response.ok) {
-        throw new Error(
-          extractErrorMessage(data, "Failed to send OTP. Please check your details.")
-        );
-      }
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to send OTP.");
       return data;
-    } catch (err) {
-      if (err.name === "TypeError") {
-        throw new Error(
-          "Unable to reach server. If Render free server was asleep, wait 30s and retry."
-        );
-      }
-      throw err;
     } finally {
       setLoading(false);
     }
   };
 
-  const verifyOtp = async ({ otp, otp_token }) => {
+  const verifyOtp = async ({ otp, otp_token, email }) => {
     setLoading(true);
     try {
-      const response = await fetch(`${API_BASE_URL}/api/auth/verify-otp/`, {
+      const res = await fetch(`${API_BASE_URL}/api/accounts/verify-otp/`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ otp, otp_token }),
+        body: JSON.stringify({ otp, otp_token, email }),
       });
-      const data = await response.json();
-      if (!response.ok) {
-        throw new Error(
-          extractErrorMessage(data, "Invalid or expired OTP. Please try again.")
-        );
-      }
-      setToken(data.access);
-      setUser(data.user);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Invalid or expired OTP.");
+      saveSession(data.user, data.token);
       return data;
     } finally {
       setLoading(false);
     }
   };
 
-  const login = async ({ email, password }) => {
+  const login = async ({ email, identifier, password }) => {
     setLoading(true);
     try {
-      const response = await fetch(`${API_BASE_URL}/api/auth/login/`, {
+      const loginId = identifier || email;
+      const res = await fetch(`${API_BASE_URL}/api/accounts/login/`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email: loginId, identifier: loginId, password }),
       });
-      const data = await response.json();
-      if (!response.ok) {
-        throw new Error(
-          extractErrorMessage(data, "Invalid Gmail address or password.")
-        );
-      }
-      setToken(data.access);
-      setUser(data.user);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Invalid credentials.");
+      saveSession(data.user, data.token);
       return data;
-    } catch (err) {
-      if (err.name === "TypeError") {
-        throw new Error(
-          "Unable to reach server. If Render free server was asleep, wait 30s and retry."
-        );
-      }
-      throw err;
     } finally {
       setLoading(false);
     }
   };
 
-  const logout = () => {
-    setToken(null);
-    setUser(null);
-    localStorage.removeItem("squirrel_token");
-    localStorage.removeItem("squirrel_user");
+  const sendForgotOtp = async ({ email }) => {
+    setLoading(true);
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/accounts/forgot-password/send-otp/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to send reset OTP.");
+      return data;
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const resetPassword = async ({ otp, reset_token, email, new_password }) => {
+    setLoading(true);
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/accounts/forgot-password/reset/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ otp, reset_token, email, new_password }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to reset password.");
+      return data;
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const logout = async () => {
+    try {
+      if (token) {
+        await fetch(`${API_BASE_URL}/api/accounts/logout/`, {
+          method: "POST",
+          headers: { Authorization: `Token ${token}` },
+        });
+      }
+    } catch {
+      // Ignore network errors on logout
+    } finally {
+      clearSession();
+    }
   };
 
   return (
@@ -137,24 +155,24 @@ export const AuthProvider = ({ children }) => {
         user,
         token,
         loading,
-        isAuthenticated: !!user,
+        isAuthenticated: Boolean(user),
         sendOtp,
         verifyOtp,
         login,
+        sendForgotOtp,
+        resetPassword,
         logout,
       }}
     >
       {children}
     </AuthContext.Provider>
   );
-};
+}
 
-export const useAuth = () => {
-  const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error("useAuth must be used inside an AuthProvider");
+export function useAuth() {
+  const ctx = useContext(AuthContext);
+  if (!ctx) {
+    throw new Error("useAuth must be used within an AuthProvider");
   }
-  return context;
-};
-
-export default AuthProvider;
+  return ctx;
+}
