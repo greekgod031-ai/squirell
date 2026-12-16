@@ -268,6 +268,13 @@ def verify_otp(request):
 @permission_classes([AllowAny])
 def login_user(request):
     identifier = (request.data.get("identifier") or request.data.get("email") or "").strip()
+    if identifier and "@" not in identifier:
+        digits = "".join(ch for ch in identifier if ch.isdigit())
+        if len(digits) >= 10:
+            last10 = digits[-10:]
+            prof = UserProfile.objects.filter(phone__endswith=last10).select_related("user").first()
+            if prof and prof.user and prof.user.email:
+                identifier = prof.user.email
     password = request.data.get("password") or ""
 
     if not identifier or not password:

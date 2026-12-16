@@ -294,7 +294,7 @@ export default function AuthModal(props) {
               <div>
                 <label className="mb-1 block text-xs text-slate-300">Gmail Address *</label>
                 <input
-                  type="email"
+                  type="text"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
