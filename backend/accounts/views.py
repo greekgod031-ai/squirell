@@ -4,7 +4,7 @@ from datetime import timedelta
 from django.apps import apps
 from django.conf import settings
 from django.contrib.auth.hashers import check_password, make_password
-from django.contrib.auth.models import User
+from django.contrib.auth.models import User, update_last_login
 from django.core.mail import send_mail
 from django.core.signing import BadSignature, SignatureExpired, TimestampSigner
 from django.db import IntegrityError, transaction
@@ -251,6 +251,7 @@ def verify_otp(request):
             status=status.HTTP_400_BAD_REQUEST,
         )
 
+    update_last_login(None, user)
     token = get_auth_token(user)
     return Response(
         {
@@ -306,6 +307,7 @@ def login_user(request):
                 status=status.HTTP_401_UNAUTHORIZED,
             )
 
+    update_last_login(None, user)
     token = get_auth_token(user)
     return Response(
         {
