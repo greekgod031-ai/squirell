@@ -42,3 +42,4 @@ tqdm==4.70.1
 tzdata==2026.6
 urllib3==2.8.0
 whitenoise==6.12.0
+psycopg[binary]

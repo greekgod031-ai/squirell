@@ -1,3 +1,5 @@
+import os
+import dj_database_url
 from pathlib import Path
 from datetime import timedelta
 import os
@@ -116,3 +118,13 @@ SIMPLE_JWT = {
 # Brevo Email Configuration
 BREVO_API_KEY = os.environ.get("BREVO_API_KEY", "")
 SENDER_EMAIL = os.environ.get("SENDER_EMAIL", "teamsquirrel.in@gmail.com")
+
+# Use persistent Neon PostgreSQL when DATABASE_URL is set (Render)
+if os.environ.get("DATABASE_URL"):
+    DATABASES = {
+        "default": dj_database_url.config(
+            conn_max_age=300,
+            conn_health_checks=True,
+            ssl_require=True,
+        )
+    }
