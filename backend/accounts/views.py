@@ -1,5 +1,10 @@
+import json
 import random
+import re
+import urllib.error
+import urllib.request
 from datetime import timedelta
+from urllib.parse import urlparse
 
 from django.apps import apps
 from django.conf import settings
@@ -19,6 +24,65 @@ from .models import EmailOTP, UserProfile, normalize_indian_phone
 signer = TimestampSigner()
 OTP_EXPIRY_MINUTES = 10
 MAX_OTP_ATTEMPTS = 5
+PHONE_TOKEN_EXPIRY_MINUTES = 15
+
+
+class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def fetch_phone_email_json(user_json_url):
+    if not isinstance(user_json_url, str) or not user_json_url.strip():
+        raise ValueError("Missing user_json_url.")
+
+    url = user_json_url.strip()
+    parsed = urlparse(url)
+    if (
+        parsed.scheme != "https"
+        or parsed.hostname != "user.phone.email"
+        or parsed.port not in (None, 443)
+        or parsed.username is not None
+        or parsed.password is not None
+        or not parsed.path.endswith(".json")
+    ):
+        raise ValueError("Invalid Phone.Email verification URL.")
+
+    opener = urllib.request.build_opener(_NoRedirectHandler())
+    req = urllib.request.Request(
+        url,
+        headers={"Accept": "application/json", "User-Agent": "SquirellBackend/1.0"},
+    )
+    with opener.open(req, timeout=10) as resp:
+        raw = resp.read(65536)
+    return json.loads(raw.decode("utf-8"))
+
+
+def normalize_verified_phone(country_code, phone_number):
+    cc_digits = re.sub(r"\D", "", str(country_code or ""))
+    num_digits = re.sub(r"\D", "", str(phone_number or ""))
+    if not num_digits:
+        return None
+    if cc_digits == "91" and len(num_digits) == 10:
+        return f"+91{num_digits}"
+    if cc_digits == "91" and num_digits.startswith("91") and len(num_digits) == 12:
+        return f"+{num_digits}"
+    if not cc_digits and len(num_digits) == 10:
+        return f"+91{num_digits}"
+    return f"+{cc_digits}{num_digits}" if cc_digits else normalize_indian_phone(num_digits)
+
+
+def find_profile_by_phone(norm_phone):
+    if not norm_phone:
+        return None
+    candidates = [norm_phone]
+    if norm_phone.startswith("+91") and len(norm_phone) == 13:
+        candidates.append(norm_phone[3:])
+    return (
+        UserProfile.objects.select_related("user")
+        .filter(phone__in=candidates)
+        .first()
+    )
 
 
 def get_auth_token(user):
@@ -74,6 +138,7 @@ def serialize_user(user):
         "email": user.email,
         "phone": profile.phone if profile else "",
         "is_email_verified": profile.is_email_verified if profile else False,
+        "is_phone_verified": profile.is_phone_verified if profile else False,
     }
 
 
@@ -85,6 +150,167 @@ def generate_unique_username(email):
         username = f"{base}{counter}"
         counter += 1
     return username
+
+
+# 0A. PHONE.EMAIL - VERIFY SIM OTP (LOGIN IF REGISTERED, ELSE RETURN SIGNED TOKEN FOR SIGNUP)
+@api_view(["POST"])
+@permission_classes([AllowAny])
+def phone_email_verify(request):
+    user_json_url = request.data.get("user_json_url") or ""
+
+    try:
+        payload = fetch_phone_email_json(user_json_url)
+    except ValueError as exc:
+        return Response({"error": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, UnicodeDecodeError):
+        return Response(
+            {"error": "Could not verify phone number with Phone.Email. Please try again."},
+            status=status.HTTP_502_BAD_GATEWAY,
+        )
+
+    country_code = payload.get("user_country_code") or ""
+    phone_number = payload.get("user_phone_number") or ""
+    first_name = (payload.get("user_first_name") or "").strip()
+    last_name = (payload.get("user_last_name") or "").strip()
+
+    norm_phone = normalize_verified_phone(country_code, phone_number)
+    if not norm_phone or len(norm_phone) > 15:
+        return Response(
+            {"error": "Verified phone number not found in Phone.Email response."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    profile = find_profile_by_phone(norm_phone)
+    if profile:
+        if not profile.is_phone_verified:
+            profile.is_phone_verified = True
+            profile.save(update_fields=["is_phone_verified"])
+        user = profile.user
+        update_last_login(None, user)
+        token = get_auth_token(user)
+        return Response(
+            {
+                "verified": True,
+                "is_new_user": False,
+                "phone": norm_phone,
+                "message": "Phone verified & login successful!",
+                "token": token,
+                "user": serialize_user(user),
+            },
+            status=status.HTTP_200_OK,
+        )
+
+    suggested_name = f"{first_name} {last_name}".strip()
+    phone_token = signer.sign_object(
+        {"phone": norm_phone, "purpose": "phone_email_verified"}
+    )
+    return Response(
+        {
+            "verified": True,
+            "is_new_user": True,
+            "phone": norm_phone,
+            "suggested_name": suggested_name,
+            "phone_token": phone_token,
+            "message": "Phone verified! Complete your details to create your account.",
+        },
+        status=status.HTTP_200_OK,
+    )
+
+
+# 0B. PHONE.EMAIL - CREATE ACCOUNT USING VERIFIED PHONE TOKEN
+@api_view(["POST"])
+@permission_classes([AllowAny])
+def phone_email_signup(request):
+    full_name = (request.data.get("full_name") or request.data.get("name") or "").strip()
+    email = (request.data.get("email") or "").strip().lower()
+    password = request.data.get("password") or ""
+    phone_token = request.data.get("phone_token") or ""
+
+    if not phone_token:
+        return Response(
+            {"error": "Please verify your mobile number using OTP first."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    try:
+        payload = signer.unsign_object(
+            phone_token, max_age=PHONE_TOKEN_EXPIRY_MINUTES * 60
+        )
+    except SignatureExpired:
+        return Response(
+            {"error": "Phone verification expired. Please verify your number again."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    except BadSignature:
+        return Response(
+            {"error": "Invalid phone verification token. Please verify again."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    if payload.get("purpose") != "phone_email_verified" or not payload.get("phone"):
+        return Response(
+            {"error": "Invalid phone verification token."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    phone = payload["phone"]
+
+    if not full_name or not email or "@" not in email:
+        return Response(
+            {"error": "Full name and valid Gmail address are required."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    if len(password) < 6:
+        return Response(
+            {"error": "Password must be at least 6 characters long."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    if User.objects.filter(email__iexact=email).exists():
+        return Response(
+            {"error": "An account with this Gmail already exists. Please switch to Login."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    if find_profile_by_phone(phone):
+        return Response(
+            {"error": "This mobile number is already registered. Please switch to Login."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    try:
+        with transaction.atomic():
+            user = User(
+                username=generate_unique_username(email),
+                email=email,
+                first_name=full_name,
+            )
+            user.set_password(password)
+            user.save()
+
+            UserProfile.objects.create(
+                user=user,
+                phone=phone,
+                is_email_verified=False,
+                is_phone_verified=True,
+            )
+    except IntegrityError:
+        return Response(
+            {"error": "This Gmail or mobile number is already registered."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    update_last_login(None, user)
+    token = get_auth_token(user)
+    return Response(
+        {
+            "message": "Account created successfully!",
+            "token": token,
+            "user": serialize_user(user),
+        },
+        status=status.HTTP_201_CREATED,
+    )
 
 
 # 1. SIGNUP - STEP 1: SEND OTP (Unique Gmail + Unique +91 Mobile)

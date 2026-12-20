@@ -21,6 +21,7 @@ class UserProfile(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='profile')
     phone = models.CharField(max_length=15, unique=True, null=True, blank=True)
     is_email_verified = models.BooleanField(default=False)
+    is_phone_verified = models.BooleanField(default=False)
 
     def save(self, *args, **kwargs):
         self.phone = normalize_indian_phone(self.phone)
