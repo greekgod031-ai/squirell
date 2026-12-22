@@ -49,7 +49,7 @@ function PhoneEmailButton({ onVerified }) {
 
 export default function AuthModal(props) {
   const {
-    isOpen = true,
+    isOpen,
     onClose,
     close,
     closeModal,
@@ -60,7 +60,19 @@ export default function AuthModal(props) {
   } = props;
 
   const auth = useAuth();
-  const { sendOtp, verifyOtp, login, sendForgotOtp, resetPassword, loading } = auth;
+  const {
+    sendOtp,
+    verifyOtp,
+    login,
+    sendForgotOtp,
+    resetPassword,
+    loading,
+    isAuthModalOpen,
+    authModalView,
+    closeAuthModal,
+  } = auth;
+
+  const modalOpen = typeof isOpen === "boolean" ? isOpen : isAuthModalOpen;
 
   // "login" | "signup" | "forgot"
   const [view, setView] = useState("login");
@@ -86,14 +98,17 @@ export default function AuthModal(props) {
 
   const [error, setError] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
-  const [forceClosed, setForceClosed] = useState(false);
 
   useEffect(() => {
-    if (isOpen) setForceClosed(false);
-  }, [isOpen]);
+    if (modalOpen) {
+      setView(authModalView || "login");
+      setStep("form");
+      setError("");
+      setSuccessMsg("");
+    }
+  }, [modalOpen, authModalView]);
 
   const closeAll = () => {
-    setForceClosed(true);
     onClose?.();
     close?.();
     closeModal?.();
@@ -101,14 +116,10 @@ export default function AuthModal(props) {
     setIsOpen?.(false);
     setShowModal?.(false);
     setShowAuth?.(false);
-    auth?.closeAuthModal?.();
-    auth?.closeModal?.();
-    auth?.setIsAuthModalOpen?.(false);
-    auth?.setShowAuthModal?.(false);
-    auth?.setAuthOpen?.(false);
+    closeAuthModal?.();
   };
 
-  if (isOpen === false || forceClosed) return null;
+  if (!modalOpen) return null;
 
   const resetAlerts = () => {
     setError("");
@@ -334,7 +345,7 @@ export default function AuthModal(props) {
   return (
     <div
       onClick={closeAll}
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/75 p-4"
+      className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-black/75 p-4"
     >
       <div
         onClick={(e) => e.stopPropagation()}

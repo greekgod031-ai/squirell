@@ -19,6 +19,20 @@ export function AuthProvider({ children }) {
   const [token, setToken] = useState(() => localStorage.getItem("squirrel_token") || "");
   const [loading, setLoading] = useState(false);
 
+  // Auth modal open/close state
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const [authModalView, setAuthModalView] = useState("login");
+
+  const openAuthModal = (mode = "login") => {
+    const validMode = mode === "signup" || mode === "forgot" ? mode : "login";
+    setAuthModalView(validMode);
+    setIsAuthModalOpen(true);
+  };
+
+  const closeAuthModal = () => {
+    setIsAuthModalOpen(false);
+  };
+
   const saveSession = (userData, authToken) => {
     if (userData) {
       setUser(userData);
@@ -156,6 +170,10 @@ export function AuthProvider({ children }) {
         token,
         loading,
         isAuthenticated: Boolean(user),
+        isAuthModalOpen,
+        authModalView,
+        openAuthModal,
+        closeAuthModal,
         sendOtp,
         verifyOtp,
         login,
