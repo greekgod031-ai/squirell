@@ -2,8 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { MapPin, Navigation, Search, X, AlertCircle } from 'lucide-react';
 import {
   LOCATION_STORAGE_KEY,
-  PROMPT_DISMISSED_KEY,
-  getSavedLocation,
   saveUserLocation,
   clearUserLocation,
   detectHighAccuracyGps,
@@ -24,13 +22,6 @@ export default function LocationPromptModal() {
       localStorage.removeItem(LOCATION_STORAGE_KEY);
     } catch {
       // Ignore
-    }
-
-    const saved = getSavedLocation();
-    const dismissed = sessionStorage.getItem(PROMPT_DISMISSED_KEY);
-    if (!saved && !dismissed) {
-      const timer = setTimeout(() => setIsOpen(true), 400);
-      return () => clearTimeout(timer);
     }
   }, []);
 
