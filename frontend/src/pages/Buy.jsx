@@ -8,31 +8,46 @@ import {
   Sparkles,
   History,
   X,
-  ChevronRight
+  ChevronRight,
+  MapPin
 } from 'lucide-react';
 import {
   EXTRA_TWO_WHEELERS,
   EXTRA_EV_TWO_WHEELERS,
   resolveVehicleImage
 } from '../data/extraTwoWheelers';
+import { API_ORIGIN, resolveMediaUrl } from '../api';
+import { getSavedLocation } from '../utils/locationService';
+
+const getVehicleKey = (v) => `${(v.condition || 'NEW').toUpperCase()}-${v.id}`;
 
 export default function Buy() {
   const navigate = useNavigate();
   const [vehicles, setVehicles] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [brokenIds, setBrokenIds] = useState({});
+  const [brokenKeys, setBrokenKeys] = useState({});
+  const [userLocation, setUserLocation] = useState(() => getSavedLocation());
 
-  const markImageBroken = (id) => {
-    setBrokenIds((prev) => (prev[id] ? prev : { ...prev, [id]: true }));
+  const markImageBroken = (key) => {
+    setBrokenKeys((prev) => (prev[key] ? prev : { ...prev, [key]: true }));
   };
 
   const getVehicleImage = (vehicle) => {
-    return (
-      resolveVehicleImage(vehicle) ||
-      (vehicle.images && vehicle.images.length > 0
+    const galleryFirst =
+      vehicle.gallery && vehicle.gallery.length > 0
+        ? vehicle.gallery[0].image_url || vehicle.gallery[0].image
+        : '';
+    const legacyFirst =
+      vehicle.images && vehicle.images.length > 0
         ? vehicle.images[0].image_url || vehicle.images[0].image
-        : '')
-    );
+        : '';
+    const raw =
+      resolveVehicleImage(vehicle) ||
+      vehicle.image_url ||
+      galleryFirst ||
+      legacyFirst ||
+      '';
+    return resolveMediaUrl(raw);
   };
 
   const [showWizard, setShowWizard] = useState(() => {
@@ -50,20 +65,49 @@ export default function Buy() {
   const [cityFilter, setCityFilter] = useState('');
 
   useEffect(() => {
-    setLoading(true);
-    axios
-      .get('https://squirell-oucd.onrender.com/api/vehicles/?page_size=150')
-      .catch(() => axios.get('https://squirell-oucd.onrender.com/api/vehicles/'))
-      .then((res) => {
-        const data = Array.isArray(res.data) ? res.data : res.data.results || [];
-        setVehicles(data);
-        setLoading(false);
-      })
-      .catch((err) => {
-        console.error('Error fetching vehicles:', err);
-        setLoading(false);
-      });
+    const syncLocation = () => setUserLocation(getSavedLocation());
+    window.addEventListener('squirrel:locationChanged', syncLocation);
+    return () => window.removeEventListener('squirrel:locationChanged', syncLocation);
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+
+    const fetchList = (url) =>
+      axios
+        .get(url)
+        .then((res) => (Array.isArray(res.data) ? res.data : res.data.results || []));
+
+    const hasCoords = userLocation?.lat != null && userLocation?.lng != null;
+    const newUrl = `${API_ORIGIN}/api/vehicles/?condition=NEW&page_size=150`;
+    const usedUrl = hasCoords
+      ? `${API_ORIGIN}/api/vehicles/?condition=USED&lat=${userLocation.lat}&lng=${userLocation.lng}&radius=15&page_size=150`
+      : `${API_ORIGIN}/api/vehicles/?condition=USED&page_size=150`;
+
+    Promise.allSettled([
+      fetchList(newUrl).catch(() => fetchList(`${API_ORIGIN}/api/vehicles/?condition=NEW`)),
+      fetchList(usedUrl).catch(() =>
+        fetchList(
+          hasCoords
+            ? `${API_ORIGIN}/api/vehicles/?condition=USED&lat=${userLocation.lat}&lng=${userLocation.lng}&radius=15`
+            : `${API_ORIGIN}/api/vehicles/?condition=USED`
+        )
+      ),
+    ]).then(([newRes, usedRes]) => {
+      if (!active) return;
+      const newList = newRes.status === 'fulfilled' ? newRes.value : [];
+      const usedList = usedRes.status === 'fulfilled' ? usedRes.value : [];
+      const merged = [...usedList, ...newList];
+      const unique = Array.from(new Map(merged.map((v) => [v.id, v])).values());
+      setVehicles(unique);
+      setLoading(false);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [userLocation?.lat, userLocation?.lng]);
 
   const handleSelectCondition = (condition) => {
     setConditionFilter(condition);
@@ -95,8 +139,11 @@ export default function Buy() {
 
   const filteredVehicles = useMemo(() => {
     return allVehicles.filter((v) => {
+      const key = getVehicleKey(v);
+      const isUsed = (v.condition || 'NEW').toUpperCase() === 'USED';
       const imgUrl = getVehicleImage(v);
-      if (!imgUrl || brokenIds[v.id]) {
+
+      if (!isUsed && (!imgUrl || brokenKeys[key])) {
         return false;
       }
 
@@ -115,7 +162,7 @@ export default function Buy() {
       }
       return true;
     });
-  }, [allVehicles, conditionFilter, typeFilter, fuelFilter, cityFilter, brokenIds]);
+  }, [allVehicles, conditionFilter, typeFilter, fuelFilter, cityFilter, brokenKeys]);
 
   if (loading) {
     return (
@@ -181,7 +228,7 @@ export default function Buy() {
                     <div>
                       <h3 className="font-extrabold text-base text-gray-900">Pre-Owned</h3>
                       <p className="text-[11px] text-gray-500 mt-1">
-                        Verified second-hand vehicles with great resale value
+                        Second-hand vehicles within 15 km of your location
                       </p>
                     </div>
                     <div className="flex items-center text-xs font-bold text-orange-600 pt-1">
@@ -274,7 +321,7 @@ export default function Buy() {
         </div>
       )}
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 space-y-8">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 space-y-6">
         <div className="bg-white border border-gray-100 rounded-2xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-3">
             <div className="flex items-center gap-1.5 text-xs font-bold text-gray-700 mr-2">
@@ -316,7 +363,9 @@ export default function Buy() {
               <option value="ALL">All Fuel Types</option>
               <option value="PETROL">Petrol</option>
               <option value="DIESEL">Diesel</option>
+              <option value="CNG">CNG</option>
               <option value="ELECTRIC">Electric</option>
+              <option value="HYBRID">Hybrid</option>
             </select>
 
             <input
@@ -336,28 +385,66 @@ export default function Buy() {
           </button>
         </div>
 
+        {(conditionFilter === 'USED' || conditionFilter === 'ALL') && (
+          <div className="flex items-center gap-2 text-xs px-4 py-2.5 rounded-xl bg-emerald-50 border border-emerald-100 text-emerald-800">
+            <MapPin className="w-4 h-4 shrink-0 text-emerald-600" />
+            {userLocation?.lat != null && userLocation?.lng != null ? (
+              <span>
+                Showing pre-owned vehicles within <strong>15 km</strong> of{' '}
+                <strong>{userLocation.fullLabel || userLocation.city}</strong>.
+              </span>
+            ) : (
+              <span>
+                Set your location from the top navigation bar to filter pre-owned vehicles within{' '}
+                <strong>15 km</strong> of you.
+              </span>
+            )}
+          </div>
+        )}
+
         {filteredVehicles.length === 0 ? (
           <div className="bg-white rounded-2xl p-12 text-center text-gray-500 font-medium border border-gray-100">
-            No vehicles match the selected criteria. Try changing your filters.
+            No vehicles match the selected criteria. Try changing your filters or location.
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
             {filteredVehicles.map((vehicle) => {
+              const key = getVehicleKey(vehicle);
               const displayImage = getVehicleImage(vehicle);
 
               return (
                 <div
-                  key={vehicle.id}
+                  key={key}
                   onClick={() => navigate(`/vehicle/${vehicle.id}`)}
                   className="bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition duration-200 overflow-hidden flex flex-col justify-between cursor-pointer group"
                 >
                   <div className="relative w-full h-44 bg-gray-50 flex items-center justify-center p-3 border-b border-gray-100">
-                    <img
-                      src={displayImage}
-                      alt={vehicle.title}
-                      onError={() => markImageBroken(vehicle.id)}
-                      className="w-full h-full object-contain group-hover:scale-105 transition duration-300"
-                    />
+                    {vehicle.distance_km != null && (
+                      <span className="absolute top-2.5 left-2.5 z-10 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-600 text-white shadow-sm">
+                        <MapPin className="w-2.5 h-2.5" />
+                        {vehicle.distance_km} km away
+                      </span>
+                    )}
+
+                    {displayImage && !brokenKeys[key] ? (
+                      <img
+                        src={displayImage}
+                        alt={vehicle.title}
+                        onError={() => markImageBroken(key)}
+                        className="w-full h-full object-contain group-hover:scale-105 transition duration-300"
+                      />
+                    ) : (
+                      <div className="flex flex-col items-center justify-center text-gray-300 gap-1">
+                        {vehicle.vehicle_type === '2W' ? (
+                          <Bike className="w-10 h-10" />
+                        ) : (
+                          <Car className="w-10 h-10" />
+                        )}
+                        <span className="text-[11px] font-medium text-gray-400">
+                          No photo available
+                        </span>
+                      </div>
+                    )}
                   </div>
 
                   <div className="p-4 space-y-2">

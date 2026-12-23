@@ -1,18 +1,41 @@
-import axios from 'axios';
+export const API_ORIGIN = 'https://squirell-oucd.onrender.com';
+const VEHICLES_API = `${API_ORIGIN}/api/vehicles`;
 
-const API = axios.create({
- baseURL: 'https://squirell-oucd.onrender.com/api/',
-});
+export const resolveMediaUrl = (url) => {
+  if (!url) return '';
+  if (/^https?:\/\//i.test(url) || url.startsWith('data:') || url.startsWith('blob:')) {
+    return url;
+  }
+  return `${API_ORIGIN}${url.startsWith('/') ? '' : '/'}${url}`;
+};
 
-export const fetchVehicles = (params = {}) => API.get('vehicles/', { params });
-
-export const fetchVehicleById = (id) => API.get(`vehicles/${id}/`);
+// Match the exact storage key your AuthContext.jsx uses for the login token
+const getAuthHeaders = () => {
+  const token =
+    localStorage.getItem('token') ||
+    localStorage.getItem('authToken') ||
+    localStorage.getItem('squirrel_token') ||
+    sessionStorage.getItem('token') ||
+    sessionStorage.getItem('squirrel_token');
+  return token ? { Authorization: `Token ${token}` } : {};
+};
 
 export const createVehicle = (formData) =>
-  API.post('vehicles/', formData, {
-    headers: {
-      'Content-Type': 'multipart/form-data',
-    },
+  axios.post(`${VEHICLES_API}/`, formData, {
+    headers: { ...getAuthHeaders() },
   });
 
-export default API;
+export const getMyListings = () =>
+  axios.get(`${VEHICLES_API}/my-listings/`, {
+    headers: { ...getAuthHeaders() },
+  });
+
+export const updateVehicle = (id, data) =>
+  axios.patch(`${VEHICLES_API}/${id}/`, data, {
+    headers: { ...getAuthHeaders() },
+  });
+
+export const deleteVehicle = (id) =>
+  axios.delete(`${VEHICLES_API}/${id}/`, {
+    headers: { ...getAuthHeaders() },
+  });

@@ -1,8 +1,31 @@
-import { useState } from 'react';
-import { Upload, CheckCircle2, AlertCircle, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Upload, CheckCircle2, AlertCircle, X, MapPin, Loader2 } from 'lucide-react';
 import { createVehicle } from '../api';
+import { useAuth } from '../context/AuthContext';
+import {
+  detectHighAccuracyGps,
+  getSavedLocation,
+  searchIndiaLocations,
+} from '../utils/locationService';
+
+const extractErrorMessage = (err, fallback) => {
+  const data = err?.response?.data;
+  if (!data) return fallback;
+  if (typeof data === 'string') return data;
+  if (data.error) return data.error;
+  if (data.detail) return data.detail;
+  const firstKey = Object.keys(data)[0];
+  if (firstKey) {
+    const val = data[firstKey];
+    return Array.isArray(val) ? `${firstKey}: ${val[0]}` : `${firstKey}: ${val}`;
+  }
+  return fallback;
+};
 
 export default function Sell() {
+  const { user, openAuthModal } = useAuth();
+  const initialLoc = getSavedLocation();
+
   const [formData, setFormData] = useState({
     title: '',
     brand: '',
@@ -11,16 +34,41 @@ export default function Sell() {
     fuel_type: 'PETROL',
     price: '',
     address: '',
-    city: '',
-    state: '',
-    pincode: '',
+    city: initialLoc?.city || '',
+    state: initialLoc?.state || '',
+    pincode: initialLoc?.pincode || '',
     description: '',
   });
+
+  const [coords, setCoords] = useState(
+    initialLoc?.lat != null && initialLoc?.lng != null
+      ? { lat: initialLoc.lat, lng: initialLoc.lng, label: initialLoc.fullLabel || '' }
+      : null
+  );
+  const [gpsLoading, setGpsLoading] = useState(false);
+  const [gpsStatus, setGpsStatus] = useState('');
 
   const [images, setImages] = useState([]);
   const [previews, setPreviews] = useState([]);
   const [status, setStatus] = useState({ type: '', message: '' });
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const onLocationChanged = (e) => {
+      const loc = e?.detail || getSavedLocation();
+      if (loc?.lat != null && loc?.lng != null) {
+        setCoords({ lat: loc.lat, lng: loc.lng, label: loc.fullLabel || '' });
+        setFormData((prev) => ({
+          ...prev,
+          city: prev.city || loc.city || '',
+          state: prev.state || loc.state || '',
+          pincode: prev.pincode || loc.pincode || '',
+        }));
+      }
+    };
+    window.addEventListener('squirrel:locationChanged', onLocationChanged);
+    return () => window.removeEventListener('squirrel:locationChanged', onLocationChanged);
+  }, []);
 
   const fuelOptions =
     formData.vehicle_type === '2W'
@@ -41,11 +89,38 @@ export default function Sell() {
         ? 'PETROL'
         : formData.fuel_type;
 
-    setFormData({ ...formData, vehicle_type: type, fuel_type: validFuel });
+    setFormData((prev) => ({ ...prev, vehicle_type: type, fuel_type: validFuel }));
   };
 
   const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+    const { name, value } = e.target;
+    setFormData((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleUseGps = async () => {
+    setStatus({ type: '', message: '' });
+    setGpsLoading(true);
+    setGpsStatus('Locking exact GPS...');
+    try {
+      const loc = await detectHighAccuracyGps(setGpsStatus);
+      setCoords({ lat: loc.lat, lng: loc.lng, label: loc.fullLabel || '' });
+      setFormData((prev) => ({
+        ...prev,
+        address: prev.address || loc.title || '',
+        city: loc.city && loc.city !== 'Current Location' ? loc.city : prev.city,
+        state: loc.state || prev.state,
+        pincode: loc.pincode || prev.pincode,
+      }));
+      setGpsStatus('');
+    } catch (err) {
+      setGpsStatus('');
+      setStatus({
+        type: 'error',
+        message: err?.message || 'Unable to detect GPS location. Enter your address below.',
+      });
+    } finally {
+      setGpsLoading(false);
+    }
   };
 
   const handleImageChange = (e) => {
@@ -55,7 +130,7 @@ export default function Sell() {
     if (images.length + selectedFiles.length > 10) {
       setStatus({
         type: 'error',
-        message: `Maximum 10 photos allowed. Aapne already ${images.length} photo(s) add kar diye hain.`,
+        message: `Maximum 10 photos allowed. You already added ${images.length} photo(s).`,
       });
       e.target.value = '';
       return;
@@ -69,6 +144,7 @@ export default function Sell() {
   };
 
   const removeImage = (index) => {
+    URL.revokeObjectURL(previews[index]);
     setImages((prev) => prev.filter((_, i) => i !== index));
     setPreviews((prev) => prev.filter((_, i) => i !== index));
   };
@@ -76,6 +152,12 @@ export default function Sell() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setStatus({ type: '', message: '' });
+
+    if (!user) {
+      setStatus({ type: 'error', message: 'Please login first to list your vehicle.' });
+      openAuthModal?.('login');
+      return;
+    }
 
     if (images.length < 4) {
       setStatus({
@@ -85,7 +167,7 @@ export default function Sell() {
       return;
     }
 
-    if (!/^\d{6}$/.test(formData.pincode)) {
+    if (!/^\d{6}$/.test(formData.pincode.trim())) {
       setStatus({
         type: 'error',
         message: 'Please enter a valid 6-digit pincode.',
@@ -94,17 +176,51 @@ export default function Sell() {
     }
 
     setLoading(true);
-    const data = new FormData();
-    Object.keys(formData).forEach((key) => data.append(key, formData[key]));
-
-    data.append('image', images[0]);
-    images.forEach((img) => data.append('uploaded_images', img));
 
     try {
+      let lat = coords?.lat ?? null;
+      let lng = coords?.lng ?? null;
+
+      // Fallback geocode on submit so listings still appear in 15 km search
+      if (lat == null || lng == null) {
+        let matches = await searchIndiaLocations(
+          `${formData.pincode.trim()} ${formData.city.trim()}, India`
+        );
+        if (!matches.length) {
+          await new Promise((r) => setTimeout(r, 1100));
+          matches = await searchIndiaLocations(
+            `${formData.city.trim()}, ${formData.state.trim()}, India`
+          );
+        }
+        if (matches.length > 0 && Number.isFinite(matches[0].lat) && Number.isFinite(matches[0].lng)) {
+          lat = matches[0].lat;
+          lng = matches[0].lng;
+          setCoords({ lat, lng, label: matches[0].fullLabel || '' });
+        }
+      }
+
+      if (lat == null || lng == null) {
+        setStatus({
+          type: 'error',
+          message:
+            'Could not determine map coordinates from your address. Please click "Use Current GPS Location" and try again.',
+        });
+        setLoading(false);
+        return;
+      }
+
+      const data = new FormData();
+      Object.keys(formData).forEach((key) => data.append(key, formData[key].trim()));
+      data.append('latitude', String(lat));
+      data.append('longitude', String(lng));
+      images.forEach((img) => data.append('uploaded_images', img));
+
       await createVehicle(data);
+
+      previews.forEach((src) => URL.revokeObjectURL(src));
       setStatus({
         type: 'success',
-        message: 'Vehicle submit ho gaya hai! Admin approval ke baad live ho jayega.',
+        message: 'Vehicle listed successfully! It is now live on the Buy page for buyers within 15 km.',
       });
       setFormData({
         title: '',
@@ -114,18 +230,24 @@ export default function Sell() {
         fuel_type: 'PETROL',
         price: '',
         address: '',
-        city: '',
-        state: '',
-        pincode: '',
+        city: initialLoc?.city || '',
+        state: initialLoc?.state || '',
+        pincode: initialLoc?.pincode || '',
         description: '',
       });
       setImages([]);
       setPreviews([]);
     } catch (err) {
       console.error(err);
+      if (err?.response?.status === 401) {
+        openAuthModal?.('login');
+      }
       setStatus({
         type: 'error',
-        message: 'Submit nahi ho paya. Check karo ki saare fields sahi hain aur backend chal raha hai.',
+        message: extractErrorMessage(
+          err,
+          'Could not submit listing. Please check all fields and try again.'
+        ),
       });
     } finally {
       setLoading(false);
@@ -144,8 +266,23 @@ export default function Sell() {
           </span>
         </div>
         <p className="text-sm text-slate-500 mb-6">
-          Vehicle details bharo aur minimum 4 se maximum 10 clear photos upload karo.
+          Fill in your vehicle details and upload 4 to 10 clear photos. Buyers within 15 km will see it on the Buy page.
         </p>
+
+        {!user && (
+          <div className="flex items-center justify-between gap-3 p-4 mb-6 rounded-xl bg-amber-50 border border-amber-200 text-sm">
+            <span className="text-amber-800 font-medium">
+              Please login to publish your vehicle and manage it from your Profile.
+            </span>
+            <button
+              type="button"
+              onClick={() => openAuthModal?.('login')}
+              className="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-lg shrink-0 cursor-pointer"
+            >
+              Login
+            </button>
+          </div>
+        )}
 
         {status.message && (
           <div
@@ -156,9 +293,9 @@ export default function Sell() {
             }`}
           >
             {status.type === 'success' ? (
-              <CheckCircle2 className="w-5 h-5 shrink-0 text-emerald-600"/>
+              <CheckCircle2 className="w-5 h-5 shrink-0 text-emerald-600" />
             ) : (
-              <AlertCircle className="w-5 h-5 shrink-0 text-red-600"/>
+              <AlertCircle className="w-5 h-5 shrink-0 text-red-600" />
             )}
             <span>{status.message}</span>
           </div>
@@ -258,9 +395,35 @@ export default function Sell() {
 
           {/* Location */}
           <div className="pt-2 border-t border-slate-100">
-            <h2 className="text-sm font-bold text-slate-800 mb-3">
-              Vehicle Location
-            </h2>
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <h2 className="text-sm font-bold text-slate-800">
+                Vehicle Location
+              </h2>
+              <button
+                type="button"
+                onClick={handleUseGps}
+                disabled={gpsLoading}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 transition cursor-pointer disabled:opacity-60"
+              >
+                {gpsLoading ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <MapPin className="w-3.5 h-3.5" />
+                )}
+                <span>{gpsLoading ? gpsStatus || 'Detecting...' : 'Use Current GPS Location'}</span>
+              </button>
+            </div>
+
+            {coords && (
+              <div className="mb-3 px-3 py-2 rounded-lg bg-emerald-50 border border-emerald-100 text-xs text-emerald-700 flex items-center gap-1.5">
+                <MapPin className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">
+                  Location pinned for 15 km search:{' '}
+                  <strong>{coords.label || `${coords.lat.toFixed(4)}, ${coords.lng.toFixed(4)}`}</strong>
+                </span>
+              </div>
+            )}
+
             <div className="space-y-3">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1.5">
@@ -356,7 +519,7 @@ export default function Sell() {
 
             {images.length < 10 && (
               <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-slate-300 rounded-xl cursor-pointer hover:border-emerald-500 hover:bg-slate-50 transition">
-                <Upload className="w-6 h-6 mb-1.5 text-slate-400"/>
+                <Upload className="w-6 h-6 mb-1.5 text-slate-400" />
                 <span className="text-sm font-medium text-slate-600">
                   Click to add photos (Front, Back, Side, Odometer)
                 </span>
@@ -390,7 +553,7 @@ export default function Sell() {
                       onClick={() => removeImage(idx)}
                       className="absolute top-1 right-1 bg-slate-900/70 hover:bg-red-600 text-white p-1 rounded-full cursor-pointer"
                     >
-                      <X className="w-3.5 h-3.5"/>
+                      <X className="w-3.5 h-3.5" />
                     </button>
                     {idx === 0 && (
                       <span className="absolute bottom-1 left-1 bg-emerald-600 text-white text-[10px] font-semibold px-1.5 py-0.5 rounded">

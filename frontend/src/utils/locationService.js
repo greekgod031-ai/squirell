@@ -112,7 +112,6 @@ async function reverseGeocodeIndia(lat, lng, accuracyMeters) {
           .map((item) => item?.name)
       : [];
 
-    // Outer localities (like Gandhi Nagar, Bhopal) can appear in suburb, locality, town, village, or city_district
     const rawCandidates = [
       addr.neighbourhood,
       addr.suburb,
@@ -141,6 +140,7 @@ async function reverseGeocodeIndia(lat, lng, accuracyMeters) {
 
     const streetOrArea = areaParts.slice(0, 2).join(', ');
     const state = addr.state || bdcData?.principalSubdivision || photonProps.state || '';
+    const pincode = addr.postcode || bdcData?.postcode || photonProps.postcode || '';
     const title = streetOrArea || resolvedCity;
     const fullLabel = streetOrArea
       ? `${streetOrArea}, ${resolvedCity}`
@@ -157,7 +157,8 @@ async function reverseGeocodeIndia(lat, lng, accuracyMeters) {
         .join(', '),
       fullLabel,
       city: resolvedCity,
-      state
+      state,
+      pincode
     };
   } catch {
     return {
@@ -169,7 +170,8 @@ async function reverseGeocodeIndia(lat, lng, accuracyMeters) {
       subtitle: `${lat.toFixed(5)}, ${lng.toFixed(5)}`,
       fullLabel: `${lat.toFixed(5)}, ${lng.toFixed(5)}`,
       city: 'Current Location',
-      state: ''
+      state: '',
+      pincode: ''
     };
   }
 }
@@ -245,7 +247,6 @@ export function detectHighAccuracyGps(onStatus) {
       }
     );
 
-    // Give indoor buildings up to 6.5s to refine from cell-tower to GPS/Wi-Fi fix
     lockTimer = setTimeout(() => {
       if (bestPos) {
         finalize(bestPos);
@@ -299,6 +300,7 @@ export async function searchIndiaLocations(query) {
 
     const streetOrArea = areaParts.slice(0, 2).join(', ');
     const state = addr.state || '';
+    const pincode = addr.postcode || '';
     const title = streetOrArea || resolvedCity;
     const fullLabel = streetOrArea
       ? `${streetOrArea}, ${resolvedCity}`
@@ -313,7 +315,8 @@ export async function searchIndiaLocations(query) {
       subtitle: item.display_name || [resolvedCity, state].filter(Boolean).join(', '),
       fullLabel,
       city: resolvedCity,
-      state
+      state,
+      pincode
     };
   });
 }
