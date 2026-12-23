@@ -1,4 +1,6 @@
+from django.conf import settings
 from django.db import models
+
 
 class Vehicle(models.Model):
     CONDITION_CHOICES = [
@@ -17,13 +19,22 @@ class Vehicle(models.Model):
         ('HYBRID', 'Hybrid'),
     ]
 
+    # Owner link (nullable for existing catalog vehicles)
+    seller = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='listed_vehicles',
+        null=True,
+        blank=True,
+    )
+
     # Basic Info
     brand = models.CharField(max_length=100)
     title = models.CharField(max_length=200)
     condition = models.CharField(max_length=10, choices=CONDITION_CHOICES, default='NEW')
     vehicle_type = models.CharField(max_length=10, choices=VEHICLE_TYPE_CHOICES, default='4W')
     fuel_type = models.CharField(max_length=20, choices=FUEL_TYPE_CHOICES, default='PETROL')
-    
+
     # Prices (CarDekho Base to Top Range)
     price = models.DecimalField(max_digits=12, decimal_places=2)
     max_price = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
@@ -41,6 +52,8 @@ class Vehicle(models.Model):
     city = models.CharField(max_length=100, default='Bhopal')
     state = models.CharField(max_length=100, default='Madhya Pradesh')
     pincode = models.CharField(max_length=10, blank=True, default='')
+    latitude = models.FloatField(null=True, blank=True, db_index=True)
+    longitude = models.FloatField(null=True, blank=True, db_index=True)
     description = models.TextField(blank=True, default='')
 
     # Complete Specs for Detail Page
