@@ -112,7 +112,9 @@ export default function Profile() {
         openAuthModal?.('login');
       }
       setListingsError(
-        err?.response?.data?.error || 'Could not load your listings. Please try again.'
+        err?.response?.data?.error ||
+          err?.response?.data?.detail ||
+          `Could not load your listings${err?.response?.status ? ` (HTTP ${err.response.status})` : ''}.`
       );
     } finally {
       setListingsLoading(false);
@@ -385,7 +387,7 @@ export default function Profile() {
             ) : myListings.length === 0 ? (
               <div className="py-8 text-center space-y-3">
                 <p className="text-sm text-slate-500">
-                  You haven&apos;t listed any vehicles yet.
+                  No vehicle listed yet.
                 </p>
                 <Link
                   to="/sell"
